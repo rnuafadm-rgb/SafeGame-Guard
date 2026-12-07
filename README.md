@@ -1,14 +1,21 @@
 # SafeGame Guard
 
-An Android library for saving multiple HTTPS game links and opening compatible browser games in a WebView.
+SafeGame Guard is an Android app for organizing browser-game links and checking game files.
 
 ## Features
-- Add and save multiple HTTPS links.
-- Tap a saved link to open it.
-- Long-press a link to remove it.
-- GitHub Actions builds a debug APK on pushes to main.
+- Save multiple HTTPS game links; each entry has its own Play button.
+- Open supported browser games inside the app using Android WebView.
+- Remove saved links from the library.
+- Import multiple ZIP/APK files through Android's document picker.
+- Calculate SHA-256 and inspect basic ZIP structure without extracting or executing contents.
+- Display device storage and available RAM information.
+- Build a debug APK automatically with GitHub Actions after pushes to `main`.
 
-## Important compatibility limits
-This is not a universal emulator. It runs only browser-based games that are compatible with Android WebView. A link to a PC, console, or native Android game does not make that game emulatable; those formats require the appropriate platform emulator, runtime, or installed app. Some websites may also block embedded WebViews.
+## Compatibility limits
+This is a browser-game launcher, **not a universal emulator**. It can play only games built for the web that are compatible with Android WebView. A link alone cannot turn a PC, console, or native Android game into a playable browser game; those need their own compatible emulator/runtime or the official app. Some sites also block embedded browsers.
 
-This app is a link launcher, not a full antivirus or a guarantee that a website is safe.
+## Security notes
+The ZIP/APK checks are basic inspection, not full antivirus protection or a guarantee that a file is safe. APKs are not installed or executed by this app. Use links and files only from sources you trust.
+
+## Build
+Open the **Actions** tab and select **Build SafeGame Guard APK**. After a successful run, download the `SafeGame-Guard-debug` artifact. It contains a debug APK for testing, not a Play Store release.
