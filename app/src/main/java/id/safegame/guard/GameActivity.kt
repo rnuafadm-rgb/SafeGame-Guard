@@ -3,6 +3,8 @@ package id.safegame.guard
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -14,8 +16,23 @@ import androidx.activity.ComponentActivity
 class GameActivity : ComponentActivity() {
     private var gameWebView: WebView? = null
 
+    @Suppress("DEPRECATION")
+    private fun enableGameSessionMode() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                or View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableGameSessionMode()
+
         val url = intent.getStringExtra(EXTRA_URL)
         val uri = runCatching { Uri.parse(url ?: "") }.getOrNull()
         if (uri?.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank()) {
@@ -43,7 +60,6 @@ class GameActivity : ComponentActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
-                // Keep HTTPS navigation inside the app; block custom schemes.
                 return !request.url.scheme.equals("https", ignoreCase = true)
             }
 
@@ -67,6 +83,7 @@ class GameActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         gameWebView?.apply {
             stopLoading()
             loadUrl("about:blank")
