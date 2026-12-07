@@ -2,9 +2,11 @@ package id.safegame.guard
 
 import android.app.ActivityManager
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.content.Context
 import android.os.Bundle
+import android.os.BatteryManager
 import android.os.StatFs
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -50,6 +52,7 @@ private fun SafeGameGuardApp(context: Context) {
     var status by remember { mutableStateOf("Pilih ZIP atau APK untuk diperiksa.") }
     var gameLinkInput by remember { mutableStateOf("") }
     var gameLinkMessage by remember { mutableStateOf("Tambahkan tautan HTTPS untuk game berbasis web.") }
+    var dataSaver by remember { mutableStateOf(context.getSharedPreferences("game_settings", Context.MODE_PRIVATE).getBoolean("data_saver", false)) }
     val gameLinks = remember {
         mutableStateListOf<String>().apply {
             addAll(
@@ -163,6 +166,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 context.startActivity(
                                     Intent(context, GameActivity::class.java)
                                         .putExtra(GameActivity.EXTRA_URL, gameUrl)
+                                        .putExtra(GameActivity.EXTRA_DATA_SAVER, dataSaver)
                                 )
                             }) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = "Mainkan game")
@@ -188,6 +192,50 @@ private fun SafeGameGuardApp(context: Context) {
                                 Text(if (busy) "Memproses…" else "Tambah berkas ZIP / APK")
                             }
                             Text(status, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Optimisasi sesi bermain", style = MaterialTheme.typography.titleLarge)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Mode hemat data")
+                                    Text("Mengutamakan cache WebView yang tersedia. Ini dapat mengurangi pemakaian jaringan saat aset sudah tersimpan, tetapi tidak menjamin FPS naik.", style = MaterialTheme.typography.bodySmall)
+                                }
+                                Switch(
+                                    checked = dataSaver,
+                                    onCheckedChange = {
+                                        dataSaver = it
+                                        context.getSharedPreferences("game_settings", Context.MODE_PRIVATE)
+                                            .edit().putBoolean("data_saver", it).apply()
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Penyimpanan aplikasi", style = MaterialTheme.typography.titleLarge)
+                            Text("Hapus cache dan file impor milik SafeGame Guard saja.")
+                            OutlinedButton(
+                                onClick = {
+                                    File(context.filesDir, "imports").deleteRecursively()
+                                    context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                                    files.clear()
+                                    report = null
+                                    status = "Cache dan file impor SafeGame Guard sudah dibersihkan."
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.DeleteSweep, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Bersihkan cache aplikasi")
+                            }
                         }
                     }
                 }
@@ -271,27 +319,40 @@ private fun SafeGameGuardApp(context: Context) {
 
 @Composable
 private fun DeviceStatus(context: Context) {
-    val storage = remember {
+    var refresh by remember { mutableIntStateOf(0) }
+    val metrics = remember(refresh) {
         val stat = StatFs(context.filesDir.absolutePath)
         val total = stat.totalBytes
         val free = stat.availableBytes
-        "Penyimpanan perangkat: ${formatBytes(total - free)} terpakai dari ${formatBytes(total)}"
-    }
-    val memory = remember {
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val info = ActivityManager.MemoryInfo()
         manager.getMemoryInfo(info)
-        "RAM tersedia: ${formatBytes(info.availMem)} dari ${formatBytes(info.totalMem)}"
+        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val percent = if (level >= 0 && scale > 0) level * 100 / scale else -1
+        val temp = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
+        val storageLine = "Penyimpanan: " + formatBytes(total - free) + " terpakai dari " + formatBytes(total)
+        val ramLine = "RAM tersedia: " + formatBytes(info.availMem) + " dari " + formatBytes(info.totalMem)
+        val batteryLine = "Baterai: " + (if (percent >= 0) percent.toString() + "%" else "tidak tersedia") +
+            " • Suhu baterai: " + (if (temp >= 0) String.format("%.1f°C", temp / 10f) else "tidak tersedia")
+        Triple(storageLine, ramLine, batteryLine)
     }
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Status perangkat", style = MaterialTheme.typography.titleMedium)
-            Text(storage)
-            Text(memory)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Status perangkat", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = { refresh++ }) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Perbarui status")
+                }
+            }
+            Text(metrics.first)
+            Text(metrics.second)
+            Text(metrics.third)
+            Text("Data hanya untuk pemantauan. SafeGame Guard tidak dapat mendinginkan perangkat atau mengatur RAM sistem secara paksa.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
-
 private fun inspect(item: ImportedFile): ScanReport {
     val details = mutableListOf("Jenis berkas: ${item.kind}", "Ukuran: ${formatBytes(item.size)}", "SHA-256: ${item.sha256}")
     val warnings = mutableListOf<String>()
