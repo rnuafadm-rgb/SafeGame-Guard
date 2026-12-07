@@ -33,6 +33,7 @@ class GameActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableGameSessionMode()
 
+        val dataSaver = intent.getBooleanExtra(EXTRA_DATA_SAVER, false)
         val url = intent.getStringExtra(EXTRA_URL)
         val uri = runCatching { Uri.parse(url ?: "") }.getOrNull()
         if (uri?.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank()) {
@@ -46,6 +47,13 @@ class GameActivity : ComponentActivity() {
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            cacheMode = if (dataSaver) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
+            loadsImagesAutomatically = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
             allowFileAccess = false
             allowContentAccess = false
             javaScriptCanOpenWindowsAutomatically = false
@@ -96,5 +104,6 @@ class GameActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_URL = "game_url"
+        const val EXTRA_DATA_SAVER = "game_data_saver"
     }
 }
