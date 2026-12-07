@@ -6,6 +6,7 @@ import android.net.Uri
 import android.content.Context
 import android.os.Bundle
 import android.os.StatFs
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -191,6 +192,29 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 item { DeviceStatus(context) }
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Izin & privasi Android", style = MaterialTheme.typography.titleLarge)
+                            Text("SafeGame Guard hanya meminta akses internet untuk membuka game web. Aplikasi tidak membutuhkan akses kontak, SMS, lokasi, mikrofon, kamera, atau daftar seluruh aplikasi.")
+                            Text("Pengaturan izin Android dikelola oleh sistem. Play Store tidak memberikan izin khusus secara otomatis.")
+                            OutlinedButton(
+                                onClick = {
+                                    val settingsIntent = Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                    context.startActivity(settingsIntent)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.Settings, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Buka pengaturan izin aplikasi")
+                            }
+                        }
+                    }
+                }
                 item { Text("Berkas tersimpan", style = MaterialTheme.typography.titleLarge) }
                 if (files.isEmpty()) item { Text("Belum ada berkas. Gunakan tombol Tambah berkas.") }
                 items(files) { item ->
