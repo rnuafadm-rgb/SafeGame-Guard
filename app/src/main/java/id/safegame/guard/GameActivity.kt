@@ -3,7 +3,6 @@ package id.safegame.guard
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.webkit.SafeBrowsingResponse
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -46,6 +45,11 @@ class GameActivity : ComponentActivity() {
             ): Boolean {
                 // Keep HTTPS navigation inside the app; block custom schemes.
                 return !request.url.scheme.equals("https", ignoreCase = true)
+            }
+
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                return !Uri.parse(url).scheme.equals("https", ignoreCase = true)
             }
         }
         view.webChromeClient = WebChromeClient()
