@@ -10,9 +10,10 @@ android {
     defaultConfig {
         applicationId = "id.safegame.guard"
         minSdk = 23
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // Target Android 13 for a focused compatibility test build.
+        targetSdk = 33
+        versionCode = 2
+        versionName = "1.0.1"
     }
     buildFeatures { compose = true }
     compileOptions {
