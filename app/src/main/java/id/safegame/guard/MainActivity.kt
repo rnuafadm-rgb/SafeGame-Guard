@@ -7,7 +7,9 @@ import android.net.Uri
 import android.content.Context
 import android.os.Bundle
 import android.os.BatteryManager
+import android.os.Build
 import android.os.StatFs
+import android.view.WindowManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,6 +34,8 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 
+private const val MAX_IMPORT_BYTES = 200L * 1024L * 1024L
+
 data class ImportedFile(val file: File, val kind: String, val size: Long, val sha256: String)
 data class ScanReport(val title: String, val details: List<String>, val warnings: List<String>)
 
@@ -52,7 +56,9 @@ private fun SafeGameGuardApp(context: Context) {
     var status by remember { mutableStateOf("Pilih ZIP atau APK untuk diperiksa.") }
     var gameLinkInput by remember { mutableStateOf("") }
     var gameLinkMessage by remember { mutableStateOf("Tambahkan tautan HTTPS untuk game berbasis web.") }
-    var dataSaver by remember { mutableStateOf(context.getSharedPreferences("game_settings", Context.MODE_PRIVATE).getBoolean("data_saver", false)) }
+    val gameSettings = remember { context.getSharedPreferences("game_settings", Context.MODE_PRIVATE) }
+    var dataSaver by remember { mutableStateOf(gameSettings.getBoolean("data_saver", false)) }
+    var keepScreenOn by remember { mutableStateOf(gameSettings.getBoolean("keep_screen_on", true)) }
     val gameLinks = remember {
         mutableStateListOf<String>().apply {
             addAll(
@@ -65,6 +71,19 @@ private fun SafeGameGuardApp(context: Context) {
         context.getSharedPreferences("game_links", Context.MODE_PRIVATE)
             .edit().putStringSet("saved_links", gameLinks.toSet()).apply()
     }
+    LaunchedEffect(Unit) {
+        val restored = withContext(Dispatchers.IO) {
+            File(context.filesDir, "imports").listFiles()
+                ?.filter { it.isFile && it.extension.lowercase() in setOf("zip", "apk") }
+                ?.take(30)
+                ?.map { file ->
+                    val kind = if (file.extension.equals("apk", true)) "APK" else "ZIP"
+                    ImportedFile(file, kind, file.length(), sha256(file))
+                } ?: emptyList()
+        }
+        files.addAll(restored)
+        if (restored.isNotEmpty()) status = "${restored.size} berkas impor dipulihkan dari penyimpanan aplikasi."
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) scope.launch {
             busy = true
@@ -73,21 +92,42 @@ private fun SafeGameGuardApp(context: Context) {
                     uris.mapNotNull { uri ->
                         val name = (uri.lastPathSegment ?: "file").substringAfterLast('/')
                             .substringAfterLast(':').replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        val extension = name.substringAfterLast('.', "").lowercase()
+                        if (extension !in setOf("zip", "apk")) return@mapNotNull null
                         val dir = File(context.filesDir, "imports").apply { mkdirs() }
                         val dest = File(dir, "${System.currentTimeMillis()}_$name")
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            dest.outputStream().use { output -> input.copyTo(output) }
-                        } ?: return@mapNotNull null
-                        val kind = when (dest.extension.lowercase()) {
-                            "zip" -> "ZIP"
-                            "apk" -> "APK"
-                            else -> "FILE"
+                        try {
+                            var copied = 0L
+                            val input = context.contentResolver.openInputStream(uri)
+                                ?: throw IllegalArgumentException("Berkas tidak dapat dibaca.")
+                            input.use { source ->
+                                dest.outputStream().buffered().use { output ->
+                                    val buffer = ByteArray(8192)
+                                    while (true) {
+                                        val count = source.read(buffer)
+                                        if (count < 0) break
+                                        copied += count
+                                        if (copied > MAX_IMPORT_BYTES) {
+                                            throw IllegalArgumentException("Ukuran setiap berkas dibatasi 200 MB.")
+                                        }
+                                        output.write(buffer, 0, count)
+                                    }
+                                }
+                            }
+                            val kind = if (extension == "apk") "APK" else "ZIP"
+                            ImportedFile(dest, kind, dest.length(), sha256(dest))
+                        } catch (e: Exception) {
+                            dest.delete()
+                            throw e
                         }
-                        ImportedFile(dest, kind, dest.length(), sha256(dest))
                     }
                 }
                 files.addAll(added)
-                status = "${added.size} file berhasil diimpor ke penyimpanan aplikasi."
+                status = if (added.isEmpty()) {
+                    "Pilih berkas dengan format ZIP atau APK (maksimal 200 MB per berkas)."
+                } else {
+                    "${added.size} berkas berhasil diimpor. Daftar akan dipulihkan saat aplikasi dibuka lagi."
+                }
             } catch (e: Exception) {
                 status = "Impor gagal: ${e.message ?: "kesalahan file"}"
             } finally { busy = false }
@@ -167,6 +207,7 @@ private fun SafeGameGuardApp(context: Context) {
                                     Intent(context, GameActivity::class.java)
                                         .putExtra(GameActivity.EXTRA_URL, gameUrl)
                                         .putExtra(GameActivity.EXTRA_DATA_SAVER, dataSaver)
+                                        .putExtra(GameActivity.EXTRA_KEEP_SCREEN_ON, keepScreenOn)
                                 )
                             }) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = "Mainkan game")
@@ -208,8 +249,21 @@ private fun SafeGameGuardApp(context: Context) {
                                     checked = dataSaver,
                                     onCheckedChange = {
                                         dataSaver = it
-                                        context.getSharedPreferences("game_settings", Context.MODE_PRIVATE)
-                                            .edit().putBoolean("data_saver", it).apply()
+                                        gameSettings.edit().putBoolean("data_saver", it).apply()
+                                    }
+                                )
+                            }
+                            Divider()
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Jaga layar tetap aktif")
+                                    Text("Mencegah layar mati saat sesi game. Nonaktifkan untuk menghemat baterai.", style = MaterialTheme.typography.bodySmall)
+                                }
+                                Switch(
+                                    checked = keepScreenOn,
+                                    onCheckedChange = {
+                                        keepScreenOn = it
+                                        gameSettings.edit().putBoolean("keep_screen_on", it).apply()
                                     }
                                 )
                             }
@@ -240,6 +294,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 item { DeviceStatus(context) }
+                item { DeviceProfile(context) }
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -312,6 +367,56 @@ private fun SafeGameGuardApp(context: Context) {
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun DeviceProfile(context: Context) {
+    val profile = remember {
+        val manufacturer = Build.MANUFACTURER.orEmpty()
+        val model = Build.MODEL.orEmpty()
+        val device = Build.DEVICE.orEmpty()
+        val isSpark10Pro = manufacturer.contains("tecno", true) &&
+            (model.contains("KI7", true) || device.contains("KI7", true))
+        val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        @Suppress("DEPRECATION")
+        val display = manager.defaultDisplay
+        @Suppress("DEPRECATION")
+        val refresh = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            display.supportedModes.maxOfOrNull { it.refreshRate } ?: display.refreshRate
+        } else display.refreshRate
+        val metrics = context.resources.displayMetrics
+        listOf(
+            if (isSpark10Pro) "Profil cocok: TECNO SPARK 10 Pro (KI7)" else "Perangkat: $manufacturer $model",
+            "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            "Layar terdeteksi: ${metrics.widthPixels} × ${metrics.heightPixels} px",
+            "Refresh rate maksimum yang dilaporkan: ${"%.0f".format(refresh)} Hz",
+            if (isSpark10Pro) "Platform perangkat: MediaTek Helio G88 • GPU Mali-G52" else "Profil perangkat umum aktif"
+        )
+    }
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("Profil Tecno Spark 10 Pro", style = MaterialTheme.typography.titleLarge)
+            profile.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            Text(
+                "Aplikasi membaca identitas dan kemampuan layar yang dilaporkan Android. Refresh rate aktual tetap mengikuti pengaturan sistem dan aplikasi.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent(Settings.ACTION_DISPLAY_SETTINGS)
+                    if (intent.resolveActivity(context.packageManager) != null) {
+                        context.startActivity(intent)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.DisplaySettings, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Buka pengaturan layar")
             }
         }
     }
