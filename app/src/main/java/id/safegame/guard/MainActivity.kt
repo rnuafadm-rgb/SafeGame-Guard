@@ -1,6 +1,8 @@
 package id.safegame.guard
 
 import android.app.ActivityManager
+import android.content.Intent
+import android.net.Uri
 import android.content.Context
 import android.os.Bundle
 import android.os.StatFs
@@ -9,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -18,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,6 +47,20 @@ private fun SafeGameGuardApp(context: Context) {
     var report by remember { mutableStateOf<ScanReport?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Pilih ZIP atau APK untuk diperiksa.") }
+    var gameLinkInput by remember { mutableStateOf("") }
+    var gameLinkMessage by remember { mutableStateOf("Tambahkan tautan HTTPS untuk game berbasis web.") }
+    val gameLinks = remember {
+        mutableStateListOf<String>().apply {
+            addAll(
+                context.getSharedPreferences("game_links", Context.MODE_PRIVATE)
+                    .getStringSet("saved_links", emptySet())?.toList()?.sorted() ?: emptyList()
+            )
+        }
+    }
+    fun persistGameLinks() {
+        context.getSharedPreferences("game_links", Context.MODE_PRIVATE)
+            .edit().putStringSet("saved_links", gameLinks.toSet()).apply()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) scope.launch {
             busy = true
@@ -83,6 +101,81 @@ private fun SafeGameGuardApp(context: Context) {
                 modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Pustaka Game Web", style = MaterialTheme.typography.titleLarge)
+                            Text("Masukkan banyak tautan game. Setiap tautan memiliki tombol Mainkan sendiri.")
+                            OutlinedTextField(
+                                value = gameLinkInput,
+                                onValueChange = { gameLinkInput = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Link game HTTPS") },
+                                placeholder = { Text("https://contoh-game.com") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                            )
+                            Button(
+                                onClick = {
+                                    val candidate = gameLinkInput.trim()
+                                    val uri = runCatching { Uri.parse(candidate) }.getOrNull()
+                                    if (uri?.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank()) {
+                                        gameLinkMessage = "Link tidak valid. Gunakan alamat HTTPS lengkap."
+                                    } else if (gameLinks.contains(candidate)) {
+                                        gameLinkMessage = "Link tersebut sudah ada di daftar."
+                                    } else {
+                                        gameLinks.add(candidate)
+                                        gameLinks.sort()
+                                        persistGameLinks()
+                                        gameLinkInput = ""
+                                        gameLinkMessage = "Link berhasil disimpan."
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Tambah link")
+                            }
+                            Text(gameLinkMessage, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "Hanya game berbasis web yang kompatibel dengan Android WebView. Ini bukan emulator PC atau konsol.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+                if (gameLinks.isEmpty()) {
+                    item { Text("Belum ada link game tersimpan.") }
+                }
+                items(gameLinks, key = { it }) { gameUrl ->
+                    Card {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(Uri.parse(gameUrl).host ?: "Game", style = MaterialTheme.typography.titleMedium)
+                                Text(gameUrl, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                            }
+                            IconButton(onClick = {
+                                context.startActivity(
+                                    Intent(context, GameActivity::class.java)
+                                        .putExtra(GameActivity.EXTRA_URL, gameUrl)
+                                )
+                            }) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = "Mainkan game")
+                            }
+                            IconButton(onClick = {
+                                gameLinks.remove(gameUrl)
+                                persistGameLinks()
+                                gameLinkMessage = "Link dihapus."
+                            }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Hapus link")
+                            }
+                        }
+                    }
+                }
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
