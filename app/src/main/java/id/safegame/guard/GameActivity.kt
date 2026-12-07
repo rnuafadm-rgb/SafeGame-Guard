@@ -15,10 +15,13 @@ import androidx.activity.ComponentActivity
 
 class GameActivity : ComponentActivity() {
     private var gameWebView: WebView? = null
+    private var keepScreenAwake: Boolean = true
 
     @Suppress("DEPRECATION")
     private fun enableGameSessionMode() {
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (keepScreenAwake) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 or View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -31,6 +34,7 @@ class GameActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        keepScreenAwake = intent.getBooleanExtra(EXTRA_KEEP_SCREEN_ON, true)
         enableGameSessionMode()
 
         val dataSaver = intent.getBooleanExtra(EXTRA_DATA_SAVER, false)
@@ -91,7 +95,9 @@ class GameActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (keepScreenAwake) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         gameWebView?.apply {
             stopLoading()
             loadUrl("about:blank")
@@ -105,5 +111,6 @@ class GameActivity : ComponentActivity() {
     companion object {
         const val EXTRA_URL = "game_url"
         const val EXTRA_DATA_SAVER = "game_data_saver"
+        const val EXTRA_KEEP_SCREEN_ON = "game_keep_screen_on"
     }
 }
