@@ -39,11 +39,14 @@ jobs:
         id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] &&
-             [ -n "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" ] &&
-             [ -n "${{ secrets.ANDROID_KEY_ALIAS }}" ] &&
-             [ -n "${{ secrets.ANDROID_KEY_PASSWORD }}" ]; then
+             [ -n "$KEYSTORE_PASSWORD" ] &&
+             [ -n "$KEY_ALIAS" ] &&
+             [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/safegame-release.jks"
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
