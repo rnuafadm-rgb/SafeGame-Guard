@@ -342,6 +342,37 @@ private fun SafeGameGuardApp(context: Context) {
                             }
                         }
                     }
+                    item {
+                        Card {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(tr("Akses cepat", "Quick access"), style = MaterialTheme.typography.titleLarge)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedButton(onClick = { selectedTab = "Game" }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.SportsEsports, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(tr("Game", "Games"), maxLines = 1)
+                                    }
+                                    OutlinedButton(onClick = { selectedTab = "Unduhan" }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Download, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(tr("Unduhan", "Downloads"), maxLines = 1)
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedButton(onClick = { selectedTab = "Keamanan" }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Security, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(tr("Keamanan", "Safety"), maxLines = 1)
+                                    }
+                                    OutlinedButton(onClick = { selectedTab = "Pengaturan" }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Settings, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(tr("Pengaturan", "Settings"), maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 if (selectedTab == "Game") {
                 item {
