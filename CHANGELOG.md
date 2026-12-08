@@ -1,0 +1,28 @@
+# Changelog
+
+## 10.00.00 — 8 December 2026
+
+This is a major version milestone for the Android 13-focused preview.
+
+### Included capabilities
+- Manage HTTPS web-game links and launch compatible games in Android WebView.
+- Scan visible launcher apps and hand off to their Play Store listing when available.
+- Import APK and ZIP files through Android's document picker with per-file size limits.
+- Inspect APK package metadata and requested permissions for manual review.
+- Inspect ZIP structure with limits for entry count, expanded size, duplicate paths, traversal paths, and suspicious compression ratios.
+- Calculate SHA-256 checksums for imported files.
+- View basic device information, storage, memory, battery level, and reported battery temperature.
+- Use optional data-saver cache behavior and keep-screen-awake setting.
+- Keep imported files in app-private storage and avoid executing imported files.
+
+### Important limitations
+- The launcher scan finds launchable apps, not only games; it does not discover every installed package.
+- The Play Store handoff opens a store listing. It does not independently determine whether an update exists or install it.
+- APK/ZIP inspection is basic file review, not antivirus, malware analysis, or a safety guarantee.
+- Web-game support depends on Android WebView compatibility and each site's embedding policy.
+- Optimization settings do not force system-wide RAM cleanup, increase FPS, or cool the device.
+- This CI APK is debug-signed, is not a Google Play release, and is not certified by Google Play Protect.
+- A debug signing certificate may change between CI builds, so installing over a previous debug build may require uninstalling the older build first (which can erase its local data).
+
+### Validation
+The GitHub Actions pipeline runs unit tests, Android lint, APK assembly, and APK signature verification. A successful CI run does not replace testing on a physical Android device.
