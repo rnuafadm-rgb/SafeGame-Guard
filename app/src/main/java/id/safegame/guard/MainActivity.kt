@@ -87,7 +87,10 @@ private fun SafeGameGuardApp(context: Context) {
                 } ?: emptyList()
         }
         files.addAll(restored)
-        if (restored.isNotEmpty()) status = "${restored.size} berkas impor dipul    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (restored.isNotEmpty()) status = "${restored.size} berkas impor dipulihkan."
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) scope.launch {
             busy = true
             try {
@@ -152,9 +155,9 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                     if (isEmpty()) append("Pilih ZIP/APK (maksimal 200 MB per berkas; maksimal 30 berkas tersimpan).")
                 }
-            } finally { busy = false }
-        }
-    }finally { busy = false }
+            } finally {
+                busy = false
+            }
         }
     }
 
