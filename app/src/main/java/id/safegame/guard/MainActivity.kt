@@ -40,7 +40,13 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 
-private const val MAX_IMPORT_BYTES = 200L * 1024L * 1024L
+private const val STANDARD_IMPORT_LIMIT_BYTES = 200L * 1024L * 1024L
+private const val LOW_RAM_IMPORT_LIMIT_BYTES = 50L * 1024L * 1024L
+
+private fun importLimitBytes(context: Context): Long {
+    val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    return if (activityManager.isLowRamDevice) LOW_RAM_IMPORT_LIMIT_BYTES else STANDARD_IMPORT_LIMIT_BYTES
+}
 
 data class ImportedFile(val file: File, val kind: String, val size: Long, val sha256: String)
 data class ScanReport(val title: String, val details: List<String>, val warnings: List<String>)
@@ -174,8 +180,8 @@ private fun SafeGameGuardApp(context: Context) {
                                             val count = source.read(buffer)
                                             if (count < 0) break
                                             copied += count
-                                            if (copied > MAX_IMPORT_BYTES) {
-                                                throw IllegalArgumentException("ukuran melebihi 200 MB")
+                                            if (copied > importLimitBytes(context)) {
+                                                throw IllegalArgumentException("ukuran melebihi batas perangkat ${formatBytes(importLimitBytes(context))}")
                                             }
                                             output.write(buffer, 0, count)
                                         }
@@ -199,7 +205,7 @@ private fun SafeGameGuardApp(context: Context) {
                         append(result.second.take(4).joinToString(" "))
                         if (result.second.size > 4) append(" Dan ${result.second.size - 4} berkas lainnya dilewati.")
                     }
-                    if (isEmpty()) append("Pilih ZIP/APK (maksimal 200 MB per berkas; maksimal 30 berkas tersimpan).")
+                    if (isEmpty()) append("Pilih ZIP/APK (batas per berkas ${formatBytes(importLimitBytes(context))} pada perangkat ini; maksimal 30 berkas tersimpan).")
                 }
             } finally {
                 busy = false
@@ -715,41 +721,40 @@ private fun SafeGameGuardApp(context: Context) {
 @Composable
 private fun DeviceProfile(context: Context) {
     val profile = remember {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+        val lowRam = manager.isLowRamDevice
+        val memoryClassMb = manager.memoryClass
+        val metrics = context.resources.displayMetrics
         val manufacturer = Build.MANUFACTURER.orEmpty()
         val model = Build.MODEL.orEmpty()
-        val device = Build.DEVICE.orEmpty()
-        val isSpark10Pro = manufacturer.contains("tecno", true) &&
-            (model.contains("KI7", true) || device.contains("KI7", true))
-        val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        @Suppress("DEPRECATION")
-        val display = manager.defaultDisplay
-        @Suppress("DEPRECATION")
-        val refresh = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            display.supportedModes.maxOfOrNull { it.refreshRate } ?: display.refreshRate
-        } else display.refreshRate
-        val metrics = context.resources.displayMetrics
+        val deviceTier = when {
+            lowRam || memoryClassMb <= 128 -> "Profil ringan"
+            memoryClassMb >= 256 && memory.totalMem >= 6L * 1024L * 1024L * 1024L -> "Profil performa tinggi"
+            else -> "Profil standar"
+        }
         listOf(
-            if (isSpark10Pro) "Profil cocok: TECNO SPARK 10 Pro (KI7)" else "Perangkat: $manufacturer $model",
+            "Perangkat: $manufacturer $model",
             "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-            "Layar terdeteksi: ${metrics.widthPixels} × ${metrics.heightPixels} px",
-            "Refresh rate maksimum yang dilaporkan: ${"%.0f".format(refresh)} Hz",
-            if (isSpark10Pro) "Platform perangkat: MediaTek Helio G88 • GPU Mali-G52" else "Profil perangkat umum aktif"
+            "Kelas perangkat: $deviceTier",
+            "RAM sistem: ${formatBytes(memory.totalMem)} • RAM tersedia: ${formatBytes(memory.availMem)}",
+            "Batas memori aplikasi standar: ${memoryClassMb} MB",
+            "Layar: ${metrics.widthPixels} × ${metrics.heightPixels} px • skala ${"%.1f".format(metrics.density)}x",
+            "Batas impor adaptif: ${formatBytes(importLimitBytes(context))} per berkas"
         )
     }
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("Profil perangkat", style = MaterialTheme.typography.titleLarge)
+            Text("Profil & kompatibilitas perangkat", style = MaterialTheme.typography.titleLarge)
             profile.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Text(
-                "Aplikasi membaca identitas dan kemampuan layar yang dilaporkan Android. Refresh rate aktual tetap mengikuti pengaturan sistem dan aplikasi.",
+                "SafeGame Guard menggunakan profil ringan pada perangkat dengan RAM terbatas dan menyesuaikan batas impor. Ini tidak meng-overclock CPU/GPU atau memaksa Android mengosongkan RAM.",
                 style = MaterialTheme.typography.bodySmall
             )
             OutlinedButton(
                 onClick = {
                     val intent = Intent(Settings.ACTION_DISPLAY_SETTINGS)
-                    if (intent.resolveActivity(context.packageManager) != null) {
-                        context.startActivity(intent)
-                    }
+                    if (intent.resolveActivity(context.packageManager) != null) context.startActivity(intent)
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
