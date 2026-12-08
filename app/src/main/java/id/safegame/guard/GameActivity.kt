@@ -21,6 +21,8 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.webkit.WebViewAssetLoader
+import java.io.File
 
 class GameActivity : ComponentActivity() {
     private var gameWebView: WebView? = null
@@ -144,16 +146,37 @@ class GameActivity : ComponentActivity() {
         enableGameSessionMode()
 
         val dataSaver = intent.getBooleanExtra(EXTRA_DATA_SAVER, false)
+        val localGamePath = intent.getStringExtra(EXTRA_LOCAL_GAME)
+        val isLocalGame = !localGamePath.isNullOrBlank()
         val url = intent.getStringExtra(EXTRA_URL)
         val uri = runCatching { Uri.parse(url ?: "") }.getOrNull()
-        if (uri?.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank()) {
+        if (isLocalGame) {
+            val gamesRoot = File(filesDir, "games").canonicalFile
+            val cleanPath = localGamePath!!.replace('\\\\', '/')
+            val localIndex = File(gamesRoot, cleanPath).canonicalFile
+            if (cleanPath.startsWith("/") || cleanPath.split('/').any { it.isBlank() || it == "." || it == ".." } ||
+                !localIndex.path.startsWith(gamesRoot.path + File.separator) ||
+                !localIndex.isFile || !localIndex.name.equals("index.html", true)
+            ) {
+                Toast.makeText(this, "Jalur game lokal tidak valid.", Toast.LENGTH_SHORT).show()
+                finish()
+                return
+            }
+        } else if (uri?.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank()) {
             Toast.makeText(this, "Tautan game tidak valid.", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
         setContentView(buildScreen())
-        showLoading("Menghubungkan ke game…")
+        showLoading(if (isLocalGame) "Membuka game lokal…" else "Menghubungkan ke game…")
+
+        val assetLoader = if (isLocalGame) {
+            WebViewAssetLoader.Builder()
+                .setDomain("appassets.androidplatform.net")
+                .addPathHandler("/assets/", WebViewAssetLoader.InternalStoragePathHandler(this, File(filesDir, "games")))
+                .build()
+        } else null
 
         val view = WebView(this)
         gameWebView = view
@@ -181,6 +204,10 @@ class GameActivity : ComponentActivity() {
         }
 
         view.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                return assetLoader?.shouldInterceptRequest(request.url) ?: super.shouldInterceptRequest(view, request)
+            }
+
             override fun onReceivedSslError(
                 view: WebView,
                 handler: SslErrorHandler,
@@ -203,6 +230,9 @@ class GameActivity : ComponentActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
+                if (isLocalGame && request.url.host.equals("appassets.androidplatform.net", true) &&
+                    request.url.path?.startsWith("/assets/") == true
+                ) return false
                 if (request.url.scheme.equals("https", ignoreCase = true)) return false
                 Toast.makeText(this@GameActivity, "Navigasi non-HTTPS diblokir demi keamanan.", Toast.LENGTH_SHORT).show()
                 return true
@@ -273,7 +303,11 @@ class GameActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
-        view.loadUrl(uri.toString())
+        val initialUrl = if (isLocalGame) {
+            val encodedPath = localGamePath!!.split('/').joinToString("/") { Uri.encode(it) }
+            "https://appassets.androidplatform.net/assets/$encodedPath"
+        } else uri.toString()
+        view.loadUrl(initialUrl)
     }
 
     override fun onPause() {
@@ -308,6 +342,7 @@ class GameActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_URL = "game_url"
+        const val EXTRA_LOCAL_GAME = "local_game_index"
         const val EXTRA_DATA_SAVER = "game_data_saver"
         const val EXTRA_KEEP_SCREEN_ON = "game_keep_screen_on"
     }
