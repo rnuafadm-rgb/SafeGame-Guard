@@ -239,6 +239,11 @@ class GameActivity : ComponentActivity() {
                 view: WebView,
                 detail: android.webkit.RenderProcessGoneDetail
             ): Boolean {
+                // A renderer that has exited must be detached and destroyed before retrying.
+                (view.parent as? android.view.ViewGroup)?.removeView(view)
+                view.stopLoading()
+                view.destroy()
+                if (gameWebView === view) gameWebView = null
                 showError("Mesin tampilan web berhenti bekerja. Muat ulang sesi untuk mencoba kembali.")
                 return true
             }
