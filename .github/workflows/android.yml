@@ -48,10 +48,13 @@ jobs:
              [ -n "$KEY_ALIAS" ] &&
              [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/safegame-release.jks"
+            test -s "$RUNNER_TEMP/safegame-release.jks"
+            keytool -list -keystore "$RUNNER_TEMP/safegame-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
             echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing keystore and alias validated." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Persistent signing key is not configured; only debug preview will be built."
+            echo "Persistent release signing is NOT configured. Only a debug APK will be produced." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
