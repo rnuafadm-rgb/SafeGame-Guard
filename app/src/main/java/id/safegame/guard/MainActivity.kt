@@ -55,7 +55,7 @@ data class ImportedFile(val file: File, val kind: String, val size: Long, val sh
 data class ScanReport(val title: String, val details: List<String>, val warnings: List<String>)
 data class InstalledGameCandidate(val label: String, val packageName: String, val versionName: String)
 data class GameLinkBundle(val name: String, val firstUrl: String, val secondUrl: String)
-data class DownloadRecord(val id: Long, val title: String, val status: String, val progress: Int, val successful: Boolean)
+data class DownloadRecord(val id: Long, val title: String, val status: String, val progress: Int, val successful: Boolean, val sourceUrl: String?)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -867,7 +867,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                         DownloadManager.STATUS_FAILED -> tr("Gagal", "Failed")
                         else -> tr("Tidak diketahui", "Unknown")
                     }
-                    records.add(DownloadRecord(id, title, status, percent, code == DownloadManager.STATUS_SUCCESSFUL))
+                    records.add(DownloadRecord(id, title, status, percent, code == DownloadManager.STATUS_SUCCESSFUL, prefs.getString("url_$id", null)))
                 }
             }
         }
@@ -905,7 +905,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                             val downloadId = manager.enqueue(request)
                             val saved = prefs.getStringSet("ids", emptySet()).orEmpty().toMutableSet()
                             saved.add(downloadId.toString())
-                            prefs.edit().putStringSet("ids", saved).apply()
+                            prefs.edit().putStringSet("ids", saved).putString("url_$downloadId", url.trim()).apply()
                             url = ""
                             message = tr("Unduhan ditambahkan. Pantau status di bawah atau notifikasi Android.", "Download queued. Track it below or in Android notifications.")
                             refresh()
@@ -932,6 +932,31 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                         Text(record.title, style = MaterialTheme.typography.titleSmall)
                         Text(record.status + if (record.progress > 0) " • " + record.progress + "%" else "", style = MaterialTheme.typography.bodySmall)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            if (record.status == tr("Gagal", "Failed") && !record.sourceUrl.isNullOrBlank()) {
+                                TextButton(onClick = {
+                                    runCatching {
+                                        val retryUrl = Uri.parse(record.sourceUrl)
+                                        require(retryUrl.scheme.equals("https", true) && !retryUrl.host.isNullOrBlank())
+                                        val retryName = URLUtil.guessFileName(record.sourceUrl, null, null)
+                                            .replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "game-file" }
+                                        val retryFile = System.currentTimeMillis().toString() + "_" + retryName
+                                        val request = DownloadManager.Request(retryUrl)
+                                            .setTitle(retryName)
+                                            .setDescription(tr("Unduhan ulang SafeGame Guard", "SafeGame Guard retry download"))
+                                            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                            .setAllowedOverRoaming(false)
+                                            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, retryFile)
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) request.setAllowedOverMetered(!dataSaver)
+                                        else if (dataSaver) request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI)
+                                        val newId = manager.enqueue(request)
+                                        val ids = prefs.getStringSet("ids", emptySet()).orEmpty().toMutableSet()
+                                        ids.add(newId.toString())
+                                        prefs.edit().putStringSet("ids", ids).putString("url_$newId", record.sourceUrl).apply()
+                                        message = tr("Unduhan ulang ditambahkan.", "Retry download queued.")
+                                        refresh()
+                                    }.onFailure { message = tr("Tidak dapat mengulang unduhan.", "Could not retry download.") }
+                                }) { Text(tr("Coba lagi", "Retry")) }
+                            }
                             if (record.successful) {
                                 TextButton(onClick = {
                                     if (files.size >= 30) {
@@ -986,7 +1011,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                                 manager.remove(record.id)
                                 val saved = prefs.getStringSet("ids", emptySet()).orEmpty().toMutableSet()
                                 saved.remove(record.id.toString())
-                                prefs.edit().putStringSet("ids", saved).apply()
+                                prefs.edit().remove("url_${record.id}").putStringSet("ids", saved).apply()
                                 refresh()
                             }) { Text(tr("Batalkan / hapus", "Cancel / remove")) }
                         }
