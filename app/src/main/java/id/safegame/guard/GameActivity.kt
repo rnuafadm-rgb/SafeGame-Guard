@@ -153,6 +153,7 @@ class GameActivity : ComponentActivity() {
         val performanceMode = intent.getStringExtra(EXTRA_PERFORMANCE) ?: "Normal"
         val economyMode = dataSaver || performanceMode == "Economy"
         val gameGenre = intent.getStringExtra(EXTRA_GENRE) ?: "Auto"
+        val controlProfile = intent.getStringExtra(EXTRA_CONTROLS) ?: "Auto"
         val url = intent.getStringExtra(EXTRA_URL)
         val uri = runCatching { Uri.parse(url ?: "") }.getOrNull()
         if (uri?.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank()) {
@@ -283,7 +284,7 @@ class GameActivity : ComponentActivity() {
             )
         )
         // Genre is retained as per-game metadata; page controls remain owned by the game website.
-        view.contentDescription = "Game session profile: $gameGenre"
+        view.contentDescription = "Game session profile: $gameGenre; suggested controls: $controlProfile; responsive viewport enabled"
         view.loadUrl(uri.toString())
     }
 
@@ -324,5 +325,6 @@ class GameActivity : ComponentActivity() {
         const val EXTRA_ORIENTATION = "game_orientation"
         const val EXTRA_PERFORMANCE = "game_performance"
         const val EXTRA_GENRE = "game_genre"
+        const val EXTRA_CONTROLS = "game_controls"
     }
 }
