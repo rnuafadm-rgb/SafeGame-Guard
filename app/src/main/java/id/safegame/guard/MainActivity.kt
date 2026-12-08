@@ -23,9 +23,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material.ripple.rememberRipple
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -265,7 +262,6 @@ private fun SafeGameGuardApp(context: Context) {
             outline = Color(0xFFBED3DA)
         )
     ) {
-      CompositionLocalProvider(LocalIndication provides rememberRipple(bounded = true, color = Color(0xFF00CFFF))) {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -1025,7 +1021,6 @@ private fun SafeGameGuardApp(context: Context) {
             profileTargetUrl = null
             gameLinkMessage = tr("Profil adaptasi disimpan untuk game ini.", "Adaptation profile saved for this game.")
         }) { Text(tr("Simpan", "Save")) } }, dismissButton = { TextButton(onClick = { profileTargetUrl = null }) { Text(tr("Batal", "Cancel")) } })
-      }
     }
 }
 
