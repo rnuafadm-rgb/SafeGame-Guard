@@ -1,6 +1,6 @@
 # SafeGame Guard
 
-SafeGame Guard is an Android app for organizing browser-game links and checking game files.
+SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **1.1.2 (Android 13 compatibility target)**.
 
 ## Official download portal
 
@@ -22,7 +22,9 @@ The portal reads published GitHub Releases and displays APK assets, release note
 - Import ZIP/APK files for basic local inspection.
 - Calculate SHA-256 and inspect ZIP structure with entry-count, per-entry size, expanded-size, duplicate-path, and compression-ratio limits.
 - Reject WebView TLS certificate errors instead of bypassing them.
-- Display device storage, available RAM, battery level, battery temperature when reported, Android version, and screen refresh-rate capabilities.
+- Display device storage, available RAM, battery level, battery temperature when reported, Android version, device model, and screen refresh-rate capabilities.
+- Offer optional WebView data-cache preference and keep-screen-awake mode; these settings do not promise higher FPS or system-wide RAM cleanup.
+- Use a minimal Android permission surface: internet access only. Android's system picker is used for user-selected imports.
 - Inspect APK package metadata and requested permissions, highlighting a limited set of sensitive permissions for manual review.
 - Keep imported files inside app-private storage; imports are size-limited and are not executed by the app.
 
@@ -37,4 +39,4 @@ ZIP/APK checks are basic inspection, not full antivirus protection or a guarante
 - Read [SECURITY.md](SECURITY.md) for known security limits and responsible vulnerability reporting.
 
 ## Build
-Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v1.1.2-preview` creates a GitHub Preview release with the APK and checksum.
+Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v1.1.2-preview` creates a GitHub Preview release with the APK and checksum. Build verification runs unit tests, Android lint, and APK signature verification.
