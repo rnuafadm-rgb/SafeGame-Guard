@@ -1,6 +1,7 @@
 package id.safegame.guard
 
 import android.app.ActivityManager
+import android.app.DownloadManager
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
@@ -15,6 +16,8 @@ import android.os.StatFs
 import android.view.WindowManager
 import android.provider.Settings
 import android.provider.OpenableColumns
+import android.os.Environment
+import android.webkit.URLUtil
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -52,6 +55,7 @@ data class ImportedFile(val file: File, val kind: String, val size: Long, val sh
 data class ScanReport(val title: String, val details: List<String>, val warnings: List<String>)
 data class InstalledGameCandidate(val label: String, val packageName: String, val versionName: String)
 data class GameLinkBundle(val name: String, val firstUrl: String, val secondUrl: String)
+data class DownloadRecord(val id: Long, val title: String, val status: String, val progress: Int)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -265,10 +269,11 @@ private fun SafeGameGuardApp(context: Context) {
                 contentColor = MaterialTheme.colorScheme.primary,
                 tonalElevation = 5.dp
             ) {
-                listOf("Beranda", "Game", "Keamanan", "Pengaturan").forEach { tab ->
+                listOf("Beranda", "Game", "Unduhan", "Keamanan", "Pengaturan").forEach { tab ->
                     val icon = when (tab) {
                         "Beranda" -> Icons.Default.Home
                         "Game" -> Icons.Default.SportsEsports
+                        "Unduhan" -> Icons.Default.Download
                         "Keamanan" -> Icons.Default.Security
                         "Pengaturan" -> Icons.Default.Settings
                         else -> Icons.Default.PhoneAndroid
@@ -276,6 +281,7 @@ private fun SafeGameGuardApp(context: Context) {
                     val label = when (tab) {
                         "Beranda" -> tr("Beranda", "Home")
                         "Game" -> tr("Game", "Games")
+                        "Unduhan" -> tr("Unduhan", "Downloads")
                         "Keamanan" -> tr("Keamanan", "Safety")
                         else -> tr("Pengaturan", "Settings")
                     }
@@ -584,6 +590,9 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 }
+                if (selectedTab == "Unduhan") {
+                    item { DownloadCenter(context, dataSaver, englishLanguage) }
+                }
                 if (selectedTab == "Keamanan") {
                 item {
                     Card {
@@ -798,6 +807,110 @@ private fun SafeGameGuardApp(context: Context) {
     }
 }
 
+
+@Composable
+private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage: Boolean) {
+    val prefs = remember { context.getSharedPreferences("safe_downloads", Context.MODE_PRIVATE) }
+    val manager = remember { context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
+    var url by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("Masukkan URL berkas HTTPS langsung.") }
+    val records = remember { mutableStateListOf<DownloadRecord>() }
+    fun tr(id: String, en: String) = if (englishLanguage) en else id
+    fun refresh() {
+        records.clear()
+        val ids = prefs.getStringSet("ids", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }
+        ids.forEach { id ->
+            runCatching { manager.query(DownloadManager.Query().setFilterById(id)) }.getOrNull()?.use { c ->
+                if (c.moveToFirst()) {
+                    val title = c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)) ?: "Unduhan"
+                    val code = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    val percent = if (total > 0L) ((done * 100L) / total).toInt().coerceIn(0, 100) else 0
+                    val status = when (code) {
+                        DownloadManager.STATUS_PENDING -> tr("Menunggu", "Pending")
+                        DownloadManager.STATUS_RUNNING -> tr("Mengunduh", "Downloading")
+                        DownloadManager.STATUS_PAUSED -> tr("Dijeda", "Paused")
+                        DownloadManager.STATUS_SUCCESSFUL -> tr("Selesai", "Complete")
+                        DownloadManager.STATUS_FAILED -> tr("Gagal", "Failed")
+                        else -> tr("Tidak diketahui", "Unknown")
+                    }
+                    records.add(DownloadRecord(id, title, status, percent))
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { refresh() }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Pengelola Unduhan", "Download manager"), style = MaterialTheme.typography.titleLarge)
+                }
+                Text(tr("Unduh berkas melalui Download Manager Android. Proses dapat berjalan di latar belakang sesuai dukungan server dan sistem.", "Downloads use Android Download Manager and may continue in the background depending on server and system support."), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(tr("URL unduhan langsung", "Direct download URL")) }, placeholder = { Text("https://example.com/game.zip") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                Button(onClick = {
+                    val parsed = runCatching { Uri.parse(url.trim()) }.getOrNull()
+                    if (parsed?.scheme?.equals("https", true) != true || parsed.host.isNullOrBlank()) {
+                        message = tr("URL tidak valid. Gunakan tautan HTTPS langsung.", "Invalid URL. Use a direct HTTPS link.")
+                    } else {
+                        runCatching {
+                            val guessed = URLUtil.guessFileName(url.trim(), null, null).replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "game-file" }
+                            val filename = System.currentTimeMillis().toString() + "_" + guessed
+                            val request = DownloadManager.Request(parsed)
+                                .setTitle(guessed)
+                                .setDescription(tr("Unduhan SafeGame Guard", "SafeGame Guard download"))
+                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                .setAllowedOverRoaming(false)
+                                .setAllowedOverMetered(!dataSaver)
+                                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+                            val downloadId = manager.enqueue(request)
+                            val saved = prefs.getStringSet("ids", emptySet()).orEmpty().toMutableSet()
+                            saved.add(downloadId.toString())
+                            prefs.edit().putStringSet("ids", saved).apply()
+                            url = ""
+                            message = tr("Unduhan ditambahkan. Pantau status di bawah atau notifikasi Android.", "Download queued. Track it below or in Android notifications.")
+                            refresh()
+                        }.onFailure { message = tr("Gagal memulai unduhan.", "Could not start download.") }
+                    }
+                }, enabled = url.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Download, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Mulai unduh", "Start download"))
+                }
+                Text(message, style = MaterialTheme.typography.bodySmall)
+                Text(tr("Halaman MediaFire atau situs unduhan biasanya bukan URL file langsung. Gunakan tombol unduh resmi di browser. Periksa berkas sebelum dibuka; fitur ini bukan antivirus.", "A MediaFire or download webpage is usually not a direct file URL. Use its official download button in a browser. Inspect files before opening; this is not antivirus."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Card {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("Riwayat unduhan", "Download history"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { refresh() }) { Icon(Icons.Default.Refresh, contentDescription = tr("Perbarui", "Refresh")) }
+                }
+                if (records.isEmpty()) Text(tr("Belum ada riwayat unduhan.", "No download history yet."), style = MaterialTheme.typography.bodySmall)
+                records.forEach { record ->
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(record.title, style = MaterialTheme.typography.titleSmall)
+                        Text(record.status + if (record.progress > 0) " • " + record.progress + "%" else "", style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                manager.remove(record.id)
+                                val saved = prefs.getStringSet("ids", emptySet()).orEmpty().toMutableSet()
+                                saved.remove(record.id.toString())
+                                prefs.edit().putStringSet("ids", saved).apply()
+                                refresh()
+                            }) { Text(tr("Batalkan / hapus", "Cancel / remove")) }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun DeviceProfile(context: Context) {
