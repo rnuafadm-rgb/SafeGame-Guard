@@ -12,8 +12,8 @@ android {
         minSdk = 23
         // Target Android 13 for a focused compatibility test build.
         targetSdk = 33
-        versionCode = 1000003
-        versionName = "5.0.1"
+        versionCode = 1000004
+        versionName = "5.0.2"
     }
     signingConfigs {
         create("release") {
