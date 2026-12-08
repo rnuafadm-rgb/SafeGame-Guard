@@ -825,6 +825,38 @@ private fun SafeGameGuardApp(context: Context) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(result.title, style = MaterialTheme.typography.titleLarge)
                                 result.details.forEach { Text("• $it") }
+                                OutlinedButton(
+                                    onClick = {
+                                        val reportText = buildString {
+                                            appendLine("SafeGame Guard — Laporan Pemeriksaan")
+                                            appendLine(result.title)
+                                            appendLine()
+                                            appendLine("Rincian:")
+                                            result.details.forEach { appendLine("• $it") }
+                                            appendLine()
+                                            appendLine("Peringatan:")
+                                            if (result.warnings.isEmpty()) appendLine("Tidak ada indikator struktur yang diperiksa; ini bukan jaminan bebas malware.")
+                                            else result.warnings.forEach { appendLine("! $it") }
+                                            appendLine()
+                                            appendLine("Catatan: pemeriksaan dasar, bukan antivirus penuh. APK tidak dijalankan atau dipasang.")
+                                        }
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, "Laporan SafeGame Guard")
+                                            putExtra(Intent.EXTRA_TEXT, reportText)
+                                        }
+                                        runCatching {
+                                            context.startActivity(Intent.createChooser(shareIntent, tr("Bagikan laporan", "Share report")))
+                                        }.onFailure {
+                                            status = tr("Tidak dapat membuka menu berbagi.", "Could not open the share menu.")
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(tr("Bagikan laporan pemeriksaan", "Share inspection report"))
+                                }
                                 if (result.warnings.isNotEmpty()) {
                                     Text(tr("Perlu ditinjau", "Needs review"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                                     result.warnings.forEach { Text("! $it") }
@@ -1189,7 +1221,7 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                 }
                 details += "Jumlah entri yang diperiksa: $count"
                 details += "Perkiraan ukuran data tak terkompresi: ${formatBytes(expandedBytes)}"
-                if (samplePaths.isNotEmpty()) details += "Contoh isi arsip: ${samplePaths.join(", ")}"
+                if (samplePaths.isNotEmpty()) details += "Contoh isi arsip: ${samplePaths.joinToString(", ")}"
                 if (samplePaths.any { it.substringAfterLast('/', it).equals("index.html", true) }) {
                     details += "index.html ditemukan. Berkas ini hanya dicatat; SafeGame Guard tidak menjalankan konten dari arsip."
                 }
