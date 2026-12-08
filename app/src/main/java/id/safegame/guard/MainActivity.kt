@@ -292,14 +292,14 @@ private fun SafeGameGuardApp(context: Context) {
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    "Kelola tautan game web, periksa ZIP/APK, dan pantau kondisi HP.",
+                                    tr("Kelola tautan game web, periksa ZIP/APK, dan pantau kondisi HP.", "Manage web-game links, inspect ZIP/APK files, and monitor your device."),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Izin minimal • pemeriksaan lokal", style = MaterialTheme.typography.labelMedium)
+                                    Text(tr("Izin minimal • pemeriksaan lokal", "Minimal permissions • local inspection"), style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                             Spacer(Modifier.width(8.dp))
@@ -310,9 +310,9 @@ private fun SafeGameGuardApp(context: Context) {
                     item {
                         Card {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Ringkasan", style = MaterialTheme.typography.titleLarge)
+                                Text(tr("Ringkasan", "Overview"), style = MaterialTheme.typography.titleLarge)
                                 Text("${gameLinks.size} game tersimpan • ${files.size} berkas diperiksa/disimpan • ${installedApps.size} aplikasi terdeteksi pada pemindaian terakhir")
-                                Text("Gunakan navigasi bawah untuk membuka setiap bagian.", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Gunakan navigasi bawah untuk membuka setiap bagian.", "Use the bottom navigation to open each section."), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -321,14 +321,14 @@ private fun SafeGameGuardApp(context: Context) {
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Paket Game (2 tautan)", style = MaterialTheme.typography.titleLarge)
-                            Text("Kelompokkan dua tautan yang saling melengkapi dalam satu paket. Contohnya halaman game dan dokumentasi/berkas pendukung.")
+                            Text(tr("Paket Game (2 tautan)", "Game bundles (2 links)"), style = MaterialTheme.typography.titleLarge)
+                            Text(tr("Kelompokkan dua tautan yang saling melengkapi dalam satu paket. Contohnya halaman game dan dokumentasi/berkas pendukung.", "Group two related links in one bundle, such as a game page and its supporting files."))
                             OutlinedTextField(
                                 value = bundleName,
                                 onValueChange = { bundleName = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                label = { Text("Nama paket") },
+                                label = { Text(tr("Nama paket", "Bundle name")) },
                                 placeholder = { Text("Contoh: Paket RPG Saya") }
                             )
                             OutlinedTextField(
@@ -336,7 +336,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 onValueChange = { bundleFirstUrl = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                label = { Text("Tautan pertama (HTTPS)") },
+                                label = { Text(tr("Tautan pertama (HTTPS)", "First link (HTTPS)")) },
                                 placeholder = { Text("https://...") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
                             )
@@ -345,7 +345,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 onValueChange = { bundleSecondUrl = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                label = { Text("Tautan kedua (HTTPS)") },
+                                label = { Text(tr("Tautan kedua (HTTPS)", "Second link (HTTPS)")) },
                                 placeholder = { Text("https://...") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
                             )
@@ -376,14 +376,14 @@ private fun SafeGameGuardApp(context: Context) {
                             ) {
                                 Icon(Icons.Default.LibraryAdd, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Simpan paket")
+                                Text(tr("Simpan paket", "Save bundle"))
                             }
                             Text("Paket hanya mengelompokkan tautan. ZIP/APK tetap tidak dijalankan langsung di WebView dan pemasangan aplikasi memerlukan persetujuan Android.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
                 if (gameBundles.isNotEmpty()) {
-                    item { Text("Paket tersimpan", style = MaterialTheme.typography.titleLarge) }
+                    item { Text(tr("Paket tersimpan", "Saved bundles"), style = MaterialTheme.typography.titleLarge) }
                     items(gameBundles, key = { "bundle:" + it.name }) { bundle ->
                         Card {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -416,7 +416,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 }) {
                                     Icon(Icons.Default.Delete, contentDescription = null)
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Hapus paket")
+                                    Text(tr("Hapus paket", "Delete bundle"))
                                 }
                             }
                         }
@@ -425,14 +425,14 @@ private fun SafeGameGuardApp(context: Context) {
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Pustaka Game Web", style = MaterialTheme.typography.titleLarge)
-                            Text("Masukkan banyak tautan game. Setiap tautan memiliki tombol Mainkan sendiri.")
+                            Text(tr("Pustaka Game Web", "Web game library"), style = MaterialTheme.typography.titleLarge)
+                            Text(tr("Masukkan banyak tautan game. Setiap tautan memiliki tombol Mainkan sendiri.", "Add game links. Each saved link has its own Play button."))
                             OutlinedTextField(
                                 value = gameLinkInput,
                                 onValueChange = { gameLinkInput = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                label = { Text("Link game HTTPS") },
+                                label = { Text(tr("Link game HTTPS", "HTTPS game link")) },
                                 placeholder = { Text("https://contoh-game.com") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
                             )
@@ -456,18 +456,18 @@ private fun SafeGameGuardApp(context: Context) {
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Tambah link")
+                                Text(tr("Tambah link", "Add link"))
                             }
                             Text(gameLinkMessage, style = MaterialTheme.typography.bodySmall)
                             Text(
-                                "Hanya game berbasis web yang kompatibel dengan Android WebView. Ini bukan emulator PC atau konsol.",
+                                tr("Hanya game berbasis web yang kompatibel dengan Android WebView. Ini bukan emulator PC atau konsol.", "Only web games compatible with Android WebView can run here. This is not a PC or console emulator."),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
                 }
                 if (gameLinks.isEmpty()) {
-                    item { Text("Belum ada link game tersimpan.") }
+                    item { Text(tr("Belum ada link game tersimpan.", "No saved game links yet.")) }
                 }
                 items(gameLinks, key = { it }) { gameUrl ->
                     Card {
@@ -502,7 +502,7 @@ private fun SafeGameGuardApp(context: Context) {
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Pusat Game Terpasang & Pembaruan", style = MaterialTheme.typography.titleLarge)
+                            Text(tr("Pusat Game Terpasang & Pembaruan", "Installed apps & store"), style = MaterialTheme.typography.titleLarge)
                             Text("Pindai aplikasi yang memiliki ikon peluncur. Pilih Periksa di Play Store untuk membuka halaman toko aplikasi. Versi terbaru hanya dapat dipastikan oleh toko atau sumber resmi game.")
                             Button(
                                 onClick = {
@@ -568,8 +568,8 @@ private fun SafeGameGuardApp(context: Context) {
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Pusat keamanan berkas", style = MaterialTheme.typography.titleLarge)
-                            Text("Impor, identifikasi, hitung SHA-256, dan periksa struktur ZIP/APK tanpa menjalankan berkas.")
+                            Text(tr("Pusat keamanan berkas", "File safety center"), style = MaterialTheme.typography.titleLarge)
+                            Text(tr("Impor, identifikasi, hitung SHA-256, dan periksa struktur ZIP/APK tanpa menjalankan berkas.", "Import, identify, calculate SHA-256, and inspect ZIP/APK structure without running files."))
                             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Add, contentDescription = null)
@@ -688,6 +688,7 @@ private fun SafeGameGuardApp(context: Context) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(tr("Tentang SafeGame Guard", "About SafeGame Guard"), style = MaterialTheme.typography.titleLarge)
                             Text(tr("Edisi Android • Pengelola game dan alat pemeriksaan dasar.", "Android edition • Game manager and basic inspection tools."))
+                            Text("Versi 10.01.00", style = MaterialTheme.typography.labelLarge)
                             Text(tr("Pemeriksaan APK/ZIP bukan antivirus penuh. Pengaturan optimisasi mengatur preferensi aplikasi, bukan memaksa peningkatan FPS atau mengubah batas perangkat keras.", "APK/ZIP inspection is not a full antivirus. Optimization settings adjust app preferences; they cannot force higher FPS or change hardware limits."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -722,7 +723,7 @@ private fun SafeGameGuardApp(context: Context) {
                 }
                 }
                 if (selectedTab == "Keamanan") {
-                item { Text("Berkas tersimpan", style = MaterialTheme.typography.titleLarge) }
+                item { Text(tr("Berkas tersimpan", "Saved files"), style = MaterialTheme.typography.titleLarge) }
                 if (files.isEmpty()) item { Text("Belum ada berkas. Gunakan tombol Tambah berkas.") }
                 items(files) { item ->
                     Card {
@@ -747,7 +748,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 files.remove(item)
                                 item.file.delete()
                                 status = "Berkas dihapus dari SafeGame Guard."
-                            }) { Text("Hapus dari aplikasi") }
+                            }) { Text(tr("Hapus dari aplikasi", "Remove from app")) }
                         }
                     }
                 }
@@ -758,7 +759,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 Text(result.title, style = MaterialTheme.typography.titleLarge)
                                 result.details.forEach { Text("• $it") }
                                 if (result.warnings.isNotEmpty()) {
-                                    Text("Perlu ditinjau", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                                    Text(tr("Perlu ditinjau", "Needs review"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                                     result.warnings.forEach { Text("! $it") }
                                 } else Text("Tidak ditemukan indikator struktur yang diperiksa. Ini bukan jaminan bebas malware.")
                             }
