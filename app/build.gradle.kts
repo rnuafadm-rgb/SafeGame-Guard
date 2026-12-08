@@ -12,8 +12,8 @@ android {
         minSdk = 23
         // Target Android 13 for a focused compatibility test build.
         targetSdk = 33
-        versionCode = 8
-        versionName = "1.1.3"
+        versionCode = 1000000
+        versionName = "10.00.00"
     }
     buildFeatures { compose = true }
     compileOptions {
