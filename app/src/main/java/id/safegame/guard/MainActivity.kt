@@ -1164,9 +1164,9 @@ private fun DeviceStatus(context: Context, englishLanguage: Boolean) {
 private fun inspect(item: ImportedFile, packageManager: PackageManager, englishLanguage: Boolean): ScanReport {
     fun tr(id: String, en: String) = if (englishLanguage) en else id
     val details = mutableListOf(
-        tr("Jenis berkas: \${item.kind}", "File type: \${item.kind}"),
-        tr("Ukuran: \${formatBytes(item.size)}", "Size: \${formatBytes(item.size)}"),
-        "SHA-256: \${item.sha256}"
+        tr("Jenis berkas: ${item.kind}", "File type: ${item.kind}"),
+        tr("Ukuran: ${formatBytes(item.size)}", "Size: ${formatBytes(item.size)}"),
+        "SHA-256: ${item.sha256}"
     )
     val warnings = mutableListOf<String>()
     fun warn(message: String) {
@@ -1195,17 +1195,17 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
                     if (path.startsWith("/") || Regex("^[A-Za-z]:").containsMatchIn(path) ||
                         path.split('/').any { it == ".." } || path.any { it.code == 0 }
                     ) {
-                        warn(tr("Nama entri mengandung jalur tidak aman: \${entry.name.take(100)}", "Entry contains an unsafe path: \${entry.name.take(100)}"))
+                        warn(tr("Nama entri mengandung jalur tidak aman: ${entry.name.take(100)}", "Entry contains an unsafe path: ${entry.name.take(100)}"))
                     }
                     if (!seenPaths.add(normalized)) {
-                        warn(tr("Nama entri duplikat ditemukan: \${entry.name.take(100)}", "Duplicate entry name found: \${entry.name.take(100)}"))
+                        warn(tr("Nama entri duplikat ditemukan: ${entry.name.take(100)}", "Duplicate entry name found: ${entry.name.take(100)}"))
                     }
                     val ext = path.substringAfterLast('.', "").lowercase()
                     if (ext in setOf("apk", "dex", "jar", "exe", "bat", "cmd", "ps1", "sh")) {
-                        warn(tr("Entri dapat dieksekusi atau dipasang: \${entry.name.take(100)}", "Executable or installable entry: \${entry.name.take(100)}"))
+                        warn(tr("Entri dapat dieksekusi atau dipasang: ${entry.name.take(100)}", "Executable or installable entry: ${entry.name.take(100)}"))
                     }
                     if (ext in setOf("html", "htm", "js", "mjs", "wasm")) {
-                        warn(tr("Entri berisi konten web yang dapat dijalankan di browser: \${entry.name.take(100)}", "Entry contains web content that can run in a browser: \${entry.name.take(100)}"))
+                        warn(tr("Entri berisi konten web yang dapat dijalankan di browser: ${entry.name.take(100)}", "Entry contains web content that can run in a browser: ${entry.name.take(100)}"))
                     }
 
                     if (entry.size > maxEntryBytes) {
@@ -1240,15 +1240,15 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
                 warn(tr("Tidak ada entri ZIP yang dapat dibaca; arsip mungkin kosong atau tidak valid.", "No readable ZIP entries were found; the archive may be empty or invalid."))
             }
             details += tr("Jumlah entri yang diperiksa: $count", "Entries inspected: $count")
-            details += tr("Data yang dibaca secara aman: \${formatBytes(expandedBytes)}", "Data safely read: \${formatBytes(expandedBytes)}")
-            if (samplePaths.isNotEmpty()) details += tr("Contoh isi arsip: \${samplePaths.joinToString(", ")}", "Archive samples: \${samplePaths.joinToString(", ")}")
+            details += tr("Data yang dibaca secara aman: ${formatBytes(expandedBytes)}", "Data safely read: ${formatBytes(expandedBytes)}")
+            if (samplePaths.isNotEmpty()) details += tr("Contoh isi arsip: ${samplePaths.joinToString(", ")}", "Archive samples: ${samplePaths.joinToString(", ")}")
             if (samplePaths.any { it.substringAfterLast('/', it).equals("index.html", true) }) {
                 details += tr("index.html ditemukan. Konten arsip tidak dijalankan.", "index.html found. Archive content was not executed.")
             }
             if (stoppedByLimit) details += tr("Pemeriksaan dihentikan saat batas keamanan tercapai.", "Inspection stopped after reaching a safety limit.")
             if (warnings.size >= 50) details += tr("Daftar peringatan dibatasi agar aplikasi tetap responsif.", "Warnings are capped to keep the app responsive.")
         } catch (error: Exception) {
-            warn(tr("Struktur ZIP tidak dapat dibaca atau arsip rusak: \${error.message ?: "format tidak valid"}.", "ZIP structure could not be read or the archive is damaged: \${error.message ?: "invalid format"}."))
+            warn(tr("Struktur ZIP tidak dapat dibaca atau arsip rusak: ${error.message ?: "format tidak valid"}.", "ZIP structure could not be read or the archive is damaged: ${error.message ?: "invalid format"}."))
         }
     } else if (item.kind == "APK") {
         details += tr("Berkas APK terdeteksi. Pemeriksaan membaca metadata paket dan izin; bukan analisis kode atau perilaku.", "APK detected. Inspection reads package metadata and requested permissions, not code or runtime behavior.")
@@ -1268,8 +1268,8 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
         if (packageInfo == null) {
             warn(tr("Metadata APK tidak dapat dibaca. Berkas mungkin rusak atau bukan APK yang valid.", "APK metadata could not be read. The file may be damaged or not a valid APK."))
         } else {
-            details += tr("Nama paket: \${packageInfo.packageName}", "Package name: \${packageInfo.packageName}")
-            details += tr("Versi: \${packageInfo.versionName ?: "tidak dicantumkan"}", "Version: \${packageInfo.versionName ?: "not specified"}")
+            details += tr("Nama paket: ${packageInfo.packageName}", "Package name: ${packageInfo.packageName}")
+            details += tr("Versi: ${packageInfo.versionName ?: "tidak dicantumkan"}", "Version: ${packageInfo.versionName ?: "not specified"}")
             val signerBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 packageInfo.signingInfo?.apkContentsSigners?.map { it.toByteArray() }.orEmpty()
             } else {
@@ -1279,15 +1279,15 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
             if (signerBytes.isEmpty()) {
                 warn(tr("Sertifikat penandatangan APK tidak dapat dibaca.", "APK signing certificate could not be read."))
             } else {
-                details += tr("Sertifikat penandatangan terdeteksi: \${signerBytes.size}", "Signing certificates detected: \${signerBytes.size}")
+                details += tr("Sertifikat penandatangan terdeteksi: ${signerBytes.size}", "Signing certificates detected: ${signerBytes.size}")
                 signerBytes.take(5).forEachIndexed { index, bytes ->
                     val fingerprint = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-                    details += tr("Sidik jari sertifikat \${index + 1} (SHA-256): $fingerprint", "Certificate fingerprint \${index + 1} (SHA-256): $fingerprint")
+                    details += tr("Sidik jari sertifikat ${index + 1} (SHA-256): $fingerprint", "Certificate fingerprint ${index + 1} (SHA-256): $fingerprint")
                 }
                 if (signerBytes.size > 5) details += tr("Daftar sertifikat dipersingkat.", "Certificate list shortened.")
             }
             val requested = packageInfo.requestedPermissions?.toList().orEmpty().distinct().sorted()
-            details += tr("Jumlah izin yang diminta: \${requested.size}", "Requested permissions: \${requested.size}")
+            details += tr("Jumlah izin yang diminta: ${requested.size}", "Requested permissions: ${requested.size}")
             if (requested.isEmpty()) {
                 details += tr("APK tidak mencantumkan izin yang diminta.", "The APK does not list requested permissions.")
             } else {
@@ -1299,10 +1299,10 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
                     "android.permission.QUERY_ALL_PACKAGES", "android.permission.REQUEST_INSTALL_PACKAGES",
                     "android.permission.SYSTEM_ALERT_WINDOW"
                 ) }
-                details += tr("Izin yang perlu ditinjau: \${notable.size}", "Permissions to review: \${notable.size}")
+                details += tr("Izin yang perlu ditinjau: ${notable.size}", "Permissions to review: ${notable.size}")
                 notable.take(30).forEach { details += it }
                 if (notable.isNotEmpty()) warn(tr("APK meminta izin sensitif. Pastikan izin sesuai fungsi aplikasi sebelum memasang.", "The APK requests sensitive permissions. Check that they match the app's purpose before installing."))
-                if (requested.size > 30) details += tr("Daftar izin dipersingkat; total izin tetap \${requested.size}.", "Permission list shortened; total permissions: \${requested.size}.")
+                if (requested.size > 30) details += tr("Daftar izin dipersingkat; total izin tetap ${requested.size}.", "Permission list shortened; total permissions: ${requested.size}.")
             }
         }
         warn(tr("APK tidak dijalankan atau dipasang oleh SafeGame Guard.", "SafeGame Guard does not run or install APK files."))
@@ -1310,7 +1310,7 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
     } else {
         warn(tr("Ekstensi bukan ZIP atau APK; pemeriksaan struktur terbatas.", "File extension is not ZIP or APK; structural inspection is limited."))
     }
-    return ScanReport(tr("Hasil pemeriksaan: \${item.file.name}", "Inspection result: \${item.file.name}"), details, warnings.distinct())
+    return ScanReport(tr("Hasil pemeriksaan: ${item.file.name}", "Inspection result: ${item.file.name}"), details, warnings.distinct())
 }
 
 private fun sha256(file: File): String {
