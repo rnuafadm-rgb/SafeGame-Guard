@@ -1,5 +1,18 @@
 <resources>
-    <style name="Theme.SafeGameGuard">
+    <style name="Theme.SafeGameGuard" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#3157C8</item>
+        <item name="android:statusBarColor">#F5F7FC</item>
+        <item name="android:navigationBarColor">#F5F7FC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.SafeGameGuard.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#F5F7FC</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_safegame_guard</item>
+        <item name="windowSplashScreenIconBackgroundColor">#E7EDFF</item>
+        <item name="postSplashScreenTheme">@style/Theme.SafeGameGuard</item>
     </style>
 </resources>
