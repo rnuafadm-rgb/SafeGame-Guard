@@ -1,5 +1,6 @@
 package id.safegame.guard
 
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -141,9 +142,17 @@ class GameActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         keepScreenAwake = intent.getBooleanExtra(EXTRA_KEEP_SCREEN_ON, true)
+        when (intent.getStringExtra(EXTRA_ORIENTATION)) {
+            "Portrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "Landscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            else -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         enableGameSessionMode()
 
         val dataSaver = intent.getBooleanExtra(EXTRA_DATA_SAVER, false)
+        val performanceMode = intent.getStringExtra(EXTRA_PERFORMANCE) ?: "Normal"
+        val economyMode = dataSaver || performanceMode == "Economy"
+        val gameGenre = intent.getStringExtra(EXTRA_GENRE) ?: "Auto"
         val url = intent.getStringExtra(EXTRA_URL)
         val uri = runCatching { Uri.parse(url ?: "") }.getOrNull()
         if (uri?.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank()) {
@@ -163,7 +172,7 @@ class GameActivity : ComponentActivity() {
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            cacheMode = if (dataSaver) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
+            cacheMode = if (economyMode) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
             loadsImagesAutomatically = true
             useWideViewPort = true
             loadWithOverviewMode = true
@@ -273,6 +282,8 @@ class GameActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
+        // Genre is retained as per-game metadata; page controls remain owned by the game website.
+        view.contentDescription = "Game session profile: $gameGenre"
         view.loadUrl(uri.toString())
     }
 
@@ -310,5 +321,8 @@ class GameActivity : ComponentActivity() {
         const val EXTRA_URL = "game_url"
         const val EXTRA_DATA_SAVER = "game_data_saver"
         const val EXTRA_KEEP_SCREEN_ON = "game_keep_screen_on"
+        const val EXTRA_ORIENTATION = "game_orientation"
+        const val EXTRA_PERFORMANCE = "game_performance"
+        const val EXTRA_GENRE = "game_genre"
     }
 }
