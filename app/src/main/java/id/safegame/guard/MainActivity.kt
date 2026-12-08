@@ -253,6 +253,7 @@ private fun SafeGameGuardApp(context: Context) {
                         "Beranda" -> Icons.Default.Home
                         "Game" -> Icons.Default.SportsEsports
                         "Keamanan" -> Icons.Default.Security
+                        "Pengaturan" -> Icons.Default.Settings
                         else -> Icons.Default.PhoneAndroid
                     }
                     NavigationBarItem(
