@@ -72,6 +72,13 @@ private fun SafeGameGuardApp(context: Context) {
     val scope = rememberCoroutineScope()
     val gameSettings = remember { context.getSharedPreferences("game_settings", Context.MODE_PRIVATE) }
     var englishLanguage by remember { mutableStateOf(gameSettings.getBoolean("english_language", false)) }
+    val localAccountPrefs = remember { context.getSharedPreferences("local_account", Context.MODE_PRIVATE) }
+    var accountName by remember { mutableStateOf(localAccountPrefs.getString("display_name", "") ?: "") }
+    var accountUsername by remember { mutableStateOf(localAccountPrefs.getString("username", "") ?: "") }
+    var accountId by remember { mutableStateOf(localAccountPrefs.getString("account_id", "") ?: "") }
+    var accountNameInput by remember { mutableStateOf(accountName) }
+    var accountUsernameInput by remember { mutableStateOf(accountUsername) }
+    var accountMessage by remember { mutableStateOf("") }
     fun tr(indonesian: String, english: String): String = if (englishLanguage) english else indonesian
     val files = remember { mutableStateListOf<ImportedFile>() }
     var report by remember { mutableStateOf<ScanReport?>(null) }
@@ -677,6 +684,75 @@ private fun SafeGameGuardApp(context: Context) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(tr("Pengaturan", "Settings"), style = MaterialTheme.typography.headlineSmall)
                         Text(tr("Semua pilihan dikelompokkan agar mudah ditemukan. Perubahan bahasa dan preferensi disimpan otomatis.", "Options are grouped to make them easy to find. Language and preferences are saved automatically."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Text(tr("Akun lokal SafeGame Guard", "SafeGame Guard local account"), style = MaterialTheme.typography.titleLarge)
+                            }
+                            Text(
+                                tr("Buat profil tanpa Gmail atau akun Google. Data profil hanya disimpan di perangkat ini dan tidak disinkronkan ke server.", "Create a profile without Gmail or a Google account. Profile data is stored only on this device and is not synced to a server."),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (accountId.isNotBlank()) {
+                                Text(tr("Akun aktif", "Active profile"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Text(accountName, style = MaterialTheme.typography.titleMedium)
+                                Text("@$accountUsername • ID: $accountId", style = MaterialTheme.typography.bodySmall)
+                            } else {
+                                Text(tr("Belum ada akun lokal", "No local account yet"), style = MaterialTheme.typography.labelLarge)
+                            }
+                            OutlinedTextField(
+                                value = accountNameInput,
+                                onValueChange = { accountNameInput = it.take(40) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text(tr("Nama tampilan", "Display name")) }
+                            )
+                            OutlinedTextField(
+                                value = accountUsernameInput,
+                                onValueChange = { accountUsernameInput = it.filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text(tr("Nama pengguna", "Username")) },
+                                supportingText = { Text(tr("Gunakan 3–20 huruf, angka, atau garis bawah.", "Use 3–20 letters, numbers, or underscores.")) }
+                            )
+                            Button(
+                                onClick = {
+                                    val cleanName = accountNameInput.trim()
+                                    val cleanUsername = accountUsernameInput.trim()
+                                    if (cleanName.isBlank() || cleanUsername.length !in 3..20) {
+                                        accountMessage = tr("Isi nama tampilan dan nama pengguna 3–20 karakter.", "Enter a display name and a 3–20 character username.")
+                                    } else {
+                                        val newId = accountId.ifBlank { java.util.UUID.randomUUID().toString().replace("-", "").take(10).uppercase() }
+                                        localAccountPrefs.edit()
+                                            .putString("display_name", cleanName)
+                                            .putString("username", cleanUsername)
+                                            .putString("account_id", newId)
+                                            .apply()
+                                        accountName = cleanName
+                                        accountUsername = cleanUsername
+                                        accountId = newId
+                                        accountMessage = tr("Profil lokal berhasil disimpan di perangkat ini.", "Local profile saved on this device.")
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.Save, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (accountId.isBlank()) tr("Buat akun lokal", "Create local account") else tr("Simpan perubahan profil", "Save profile changes"))
+                            }
+                            if (accountMessage.isNotBlank()) Text(accountMessage, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                tr("Catatan: ini adalah profil lokal, bukan layanan login online. Menghapus data aplikasi atau menghapus instalasi dapat menghapus profil ini.", "Note: this is a local profile, not an online sign-in service. Clearing app data or uninstalling may erase this profile."),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
                 item {
