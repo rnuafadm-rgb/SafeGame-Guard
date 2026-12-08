@@ -1,8 +1,11 @@
 package id.safegame.guard
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebChromeClient
@@ -10,12 +13,25 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 
 class GameActivity : ComponentActivity() {
     private var gameWebView: WebView? = null
     private var keepScreenAwake: Boolean = true
+    private var pageHasError = false
+    private lateinit var root: FrameLayout
+    private lateinit var loadingPanel: LinearLayout
+    private lateinit var errorPanel: LinearLayout
+    private lateinit var loadingText: TextView
+    private lateinit var errorMessage: TextView
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     @Suppress("DEPRECATION")
     private fun enableGameSessionMode() {
@@ -32,6 +48,95 @@ class GameActivity : ComponentActivity() {
             )
     }
 
+    private fun makePanel(): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(22), dp(24), dp(22))
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.rgb(225, 230, 240))
+            }
+            elevation = dp(8).toFloat()
+        }
+    }
+
+    private fun makeLabel(text: String, size: Float, color: Int, bold: Boolean = false): TextView {
+        return TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            gravity = Gravity.CENTER
+            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+    }
+
+    private fun showLoading(message: String) {
+        pageHasError = false
+        errorPanel.visibility = View.GONE
+        loadingText.text = message
+        loadingPanel.visibility = View.VISIBLE
+    }
+
+    private fun showError(message: String) {
+        pageHasError = true
+        loadingPanel.visibility = View.GONE
+        errorMessage.text = message
+        errorPanel.visibility = View.VISIBLE
+    }
+
+    private fun buildScreen(): FrameLayout {
+        root = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(245, 247, 252))
+        }
+
+        loadingPanel = makePanel()
+        loadingPanel.addView(ProgressBar(this), LinearLayout.LayoutParams(dp(44), dp(44)))
+        loadingText = makeLabel("Menghubungkan ke game…", 15f, Color.rgb(46, 58, 82))
+        loadingText.setPadding(0, dp(14), 0, 0)
+        loadingPanel.addView(loadingText)
+
+        errorPanel = makePanel()
+        errorPanel.visibility = View.GONE
+        errorPanel.addView(makeLabel("Halaman belum bisa dibuka", 19f, Color.rgb(31, 43, 67), true))
+        errorMessage = makeLabel("Periksa koneksi internet, lalu coba lagi.", 14f, Color.rgb(85, 97, 119))
+        errorMessage.setPadding(0, dp(10), 0, dp(16))
+        errorPanel.addView(errorMessage)
+        errorPanel.addView(Button(this).apply {
+            text = "Coba lagi"
+            setOnClickListener { recreate() }
+        })
+        errorPanel.addView(Button(this).apply {
+            text = "Kembali ke SafeGame Guard"
+            setOnClickListener { finish() }
+        })
+
+        root.addView(
+            loadingPanel,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ).apply {
+                leftMargin = dp(24)
+                rightMargin = dp(24)
+            }
+        )
+        root.addView(
+            errorPanel,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ).apply {
+                leftMargin = dp(22)
+                rightMargin = dp(22)
+            }
+        )
+        return root
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         keepScreenAwake = intent.getBooleanExtra(EXTRA_KEEP_SCREEN_ON, true)
@@ -46,8 +151,14 @@ class GameActivity : ComponentActivity() {
             return
         }
 
+        setContentView(buildScreen())
+        showLoading("Menghubungkan ke game…")
+
         val view = WebView(this)
         gameWebView = view
+        view.setBackgroundColor(Color.WHITE)
+        view.isVerticalScrollBarEnabled = true
+        view.overScrollMode = View.OVER_SCROLL_NEVER
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -67,25 +178,96 @@ class GameActivity : ComponentActivity() {
                 safeBrowsingEnabled = true
             }
         }
+
         view.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                showLoading("Memuat halaman game…")
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                if (!pageHasError) loadingPanel.visibility = View.GONE
+            }
+
             override fun shouldOverrideUrlLoading(
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
-                return !request.url.scheme.equals("https", ignoreCase = true)
+                if (request.url.scheme.equals("https", ignoreCase = true)) return false
+                Toast.makeText(this@GameActivity, "Navigasi non-HTTPS diblokir demi keamanan.", Toast.LENGTH_SHORT).show()
+                return true
             }
 
             @Suppress("DEPRECATION")
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
-                return !Uri.parse(url).scheme.equals("https", ignoreCase = true)
+                if (Uri.parse(url).scheme.equals("https", ignoreCase = true)) return false
+                Toast.makeText(this@GameActivity, "Navigasi non-HTTPS diblokir demi keamanan.", Toast.LENGTH_SHORT).show()
+                return true
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                if (request.isForMainFrame) {
+                    showError("Tidak dapat menghubungi situs game. Periksa koneksi internet atau coba lagi.")
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                errorResponse: android.webkit.WebResourceResponse
+            ) {
+                if (request.isForMainFrame && errorResponse.statusCode >= 400) {
+                    showError("Server situs mengirim respons HTTP " + errorResponse.statusCode + ". Coba lagi nanti.")
+                }
+            }
+
+            override fun onRenderProcessGone(
+                view: WebView,
+                detail: android.webkit.RenderProcessGoneDetail
+            ): Boolean {
+                showError("Mesin tampilan web berhenti bekerja. Muat ulang sesi untuk mencoba kembali.")
+                return true
             }
         }
-        view.webChromeClient = WebChromeClient()
+
+        view.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                if (!pageHasError) {
+                    if (newProgress < 100) {
+                        loadingText.text = "Memuat game… " + newProgress + "%"
+                        loadingPanel.visibility = View.VISIBLE
+                    } else if (view.url != null) {
+                        loadingPanel.visibility = View.GONE
+                    }
+                }
+            }
+        }
+
         view.setDownloadListener { _, _, _, _, _ ->
             Toast.makeText(this, "Unduhan dinonaktifkan di pembuka game.", Toast.LENGTH_SHORT).show()
         }
-        setContentView(view)
+        root.addView(
+            view,
+            0,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
         view.loadUrl(uri.toString())
+    }
+
+    override fun onPause() {
+        gameWebView?.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        gameWebView?.onResume()
     }
 
     @Suppress("DEPRECATION")

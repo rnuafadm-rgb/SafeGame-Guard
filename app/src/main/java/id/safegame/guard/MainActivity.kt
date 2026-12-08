@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +43,7 @@ data class ScanReport(val title: String, val details: List<String>, val warnings
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent { SafeGameGuardApp(this) }
     }
@@ -134,17 +137,72 @@ private fun SafeGameGuardApp(context: Context) {
         }
     }
 
-    MaterialTheme {
-        Scaffold(topBar = {
-            TopAppBar(title = { Text("SafeGame Guard") }, actions = {
-                Icon(Icons.Default.Shield, contentDescription = "Perlindungan")
-                Spacer(Modifier.width(12.dp))
-            })
+    MaterialTheme(
+        colorScheme = lightColorScheme(
+            primary = Color(0xFF3157C8),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFE7EDFF),
+            onPrimaryContainer = Color(0xFF142C68),
+            secondary = Color(0xFF586B91),
+            background = Color(0xFFF5F7FC),
+            surface = Color.White,
+            surfaceVariant = Color(0xFFEBEFF7)
+        )
+    ) {
+        Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    Icon(
+                        Icons.Default.Shield,
+                        contentDescription = "SafeGame Guard",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 16.dp).size(28.dp)
+                    )
+                },
+                title = {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text("SafeGame Guard", style = MaterialTheme.typography.titleLarge)
+                        Text("Game, berkas, dan kondisi perangkat", style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                actions = {
+                    Icon(Icons.Default.Security, contentDescription = "Pemeriksaan dasar", tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(16.dp))
+                }
+            )
         }) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text(
+                                    "Semua alat penting, satu tempat",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    "Kelola tautan game web, periksa ZIP/APK, dan pantau kondisi HP.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Izin minimal • pemeriksaan lokal", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Default.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
+                        }
+                    }
+                }
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,6 +285,7 @@ private fun SafeGameGuardApp(context: Context) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Pusat keamanan berkas", style = MaterialTheme.typography.titleLarge)
                             Text("Impor, identifikasi, hitung SHA-256, dan periksa struktur ZIP/APK tanpa menjalankan berkas.")
+                            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Add, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
@@ -277,11 +336,17 @@ private fun SafeGameGuardApp(context: Context) {
                             Text("Hapus cache dan file impor milik SafeGame Guard saja.")
                             OutlinedButton(
                                 onClick = {
-                                    File(context.filesDir, "imports").deleteRecursively()
-                                    context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
-                                    files.clear()
-                                    report = null
-                                    status = "Cache dan file impor SafeGame Guard sudah dibersihkan."
+                                    scope.launch {
+                                        busy = true
+                                        withContext(Dispatchers.IO) {
+                                            File(context.filesDir, "imports").deleteRecursively()
+                                            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                                        }
+                                        files.clear()
+                                        report = null
+                                        status = "Cache dan file impor SafeGame Guard sudah dibersihkan."
+                                        busy = false
+                                    }
                                 },
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth()
@@ -399,7 +464,7 @@ private fun DeviceProfile(context: Context) {
     }
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("Profil Tecno Spark 10 Pro", style = MaterialTheme.typography.titleLarge)
+            Text("Profil perangkat", style = MaterialTheme.typography.titleLarge)
             profile.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Text(
                 "Aplikasi membaca identitas dan kemampuan layar yang dilaporkan Android. Refresh rate aktual tetap mengikuti pengaturan sistem dan aplikasi.",
