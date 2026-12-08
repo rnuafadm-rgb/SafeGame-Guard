@@ -422,17 +422,17 @@ private fun SafeGameGuardApp(context: Context) {
                                         return parsed?.scheme.equals("https", true) && !parsed?.host.isNullOrBlank()
                                     }
                                     when {
-                                        bundleName.isBlank() -> gameLinkMessage = "Isi nama paket terlebih dahulu."
-                                        !validHttps(first) || !validHttps(second) -> gameLinkMessage = "Kedua tautan harus berupa alamat HTTPS yang valid."
-                                        first == second -> gameLinkMessage = "Gunakan dua tautan yang berbeda."
-                                        gameBundles.any { it.name.equals(bundleName.trim(), true) } -> gameLinkMessage = "Nama paket sudah digunakan."
+                                        bundleName.isBlank() -> gameLinkMessage = tr("Isi nama paket terlebih dahulu.", "Enter a bundle name first.")
+                                        !validHttps(first) || !validHttps(second) -> gameLinkMessage = tr("Kedua tautan harus berupa alamat HTTPS yang valid.", "Both links must be valid HTTPS URLs.")
+                                        first == second -> gameLinkMessage = tr("Gunakan dua tautan yang berbeda.", "Use two different links.")
+                                        gameBundles.any { it.name.equals(bundleName.trim(), true) } -> gameLinkMessage = tr("Nama paket sudah digunakan.", "That bundle name is already in use.")
                                         else -> {
                                             gameBundles.add(GameLinkBundle(bundleName.trim(), first, second))
                                             persistGameBundles()
                                             bundleName = ""
                                             bundleFirstUrl = ""
                                             bundleSecondUrl = ""
-                                            gameLinkMessage = "Paket berhasil disimpan."
+                                            gameLinkMessage = tr("Paket berhasil disimpan.", "Bundle saved successfully.")
                                         }
                                     }
                                 },
@@ -442,7 +442,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(tr("Simpan paket", "Save bundle"))
                             }
-                            Text("Paket hanya mengelompokkan tautan. ZIP/APK tetap tidak dijalankan langsung di WebView dan pemasangan aplikasi memerlukan persetujuan Android.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Paket hanya mengelompokkan tautan. ZIP/APK tidak dijalankan di WebView dan pemasangan memerlukan persetujuan Android.", "Bundles only group links. ZIP/APK files are not run in WebView, and installation requires Android approval."), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -476,7 +476,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 TextButton(onClick = {
                                     gameBundles.remove(bundle)
                                     persistGameBundles()
-                                    gameLinkMessage = "Paket dihapus."
+                                    gameLinkMessage = tr("Paket dihapus.", "Bundle deleted.")
                                 }) {
                                     Icon(Icons.Default.Delete, contentDescription = null)
                                     Spacer(Modifier.width(6.dp))
@@ -505,15 +505,15 @@ private fun SafeGameGuardApp(context: Context) {
                                     val candidate = gameLinkInput.trim()
                                     val uri = runCatching { Uri.parse(candidate) }.getOrNull()
                                     if (uri?.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank()) {
-                                        gameLinkMessage = "Link tidak valid. Gunakan alamat HTTPS lengkap."
+                                        gameLinkMessage = tr("Link tidak valid. Gunakan alamat HTTPS lengkap.", "Invalid link. Enter a complete HTTPS URL.")
                                     } else if (gameLinks.contains(candidate)) {
-                                        gameLinkMessage = "Link tersebut sudah ada di daftar."
+                                        gameLinkMessage = tr("Link tersebut sudah ada di daftar.", "That link is already in the list.")
                                     } else {
                                         gameLinks.add(candidate)
                                         gameLinks.sort()
                                         persistGameLinks()
                                         gameLinkInput = ""
-                                        gameLinkMessage = "Link berhasil disimpan."
+                                        gameLinkMessage = tr("Link berhasil disimpan.", "Link saved successfully.")
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth()
@@ -556,7 +556,7 @@ private fun SafeGameGuardApp(context: Context) {
                             IconButton(onClick = {
                                 gameLinks.remove(gameUrl)
                                 persistGameLinks()
-                                gameLinkMessage = "Link dihapus."
+                                gameLinkMessage = tr("Link dihapus.", "Link deleted.")
                             }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Hapus link")
                             }
@@ -641,7 +641,7 @@ private fun SafeGameGuardApp(context: Context) {
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Add, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (busy) "Memproses…" else "Tambah berkas ZIP / APK")
+                                Text(if (busy) tr("Memproses…", "Processing…") else tr("Tambah berkas ZIP / APK", "Add ZIP / APK files"))
                             }
                             Text(status, style = MaterialTheme.typography.bodySmall)
                         }
@@ -755,7 +755,7 @@ private fun SafeGameGuardApp(context: Context) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(tr("Tentang SafeGame Guard", "About SafeGame Guard"), style = MaterialTheme.typography.titleLarge)
                             Text(tr("Edisi Android • Pengelola game dan alat pemeriksaan dasar.", "Android edition • Game manager and basic inspection tools."))
-                            Text("Versi 5.0.1", style = MaterialTheme.typography.labelLarge)
+                            Text("Versi ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelLarge)
                             Text(tr("Pemeriksaan APK/ZIP bukan antivirus penuh. Pengaturan optimisasi mengatur preferensi aplikasi, bukan memaksa peningkatan FPS atau mengubah batas perangkat keras.", "APK/ZIP inspection is not a full antivirus. Optimization settings adjust app preferences; they cannot force higher FPS or change hardware limits."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -791,7 +791,7 @@ private fun SafeGameGuardApp(context: Context) {
                 }
                 if (selectedTab == "Keamanan") {
                 item { Text(tr("Berkas tersimpan", "Saved files"), style = MaterialTheme.typography.titleLarge) }
-                if (files.isEmpty()) item { Text("Belum ada berkas. Gunakan tombol Tambah berkas.") }
+                if (files.isEmpty()) item { Text(tr("Belum ada berkas. Gunakan tombol Tambah berkas.", "No files yet. Use the Add files button.")) }
                 items(files) { item ->
                     Card {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -805,16 +805,25 @@ private fun SafeGameGuardApp(context: Context) {
                                 IconButton(onClick = {
                                     scope.launch {
                                         busy = true
-                                        report = withContext(Dispatchers.IO) { inspect(item, context.packageManager) }
-                                        busy = false
+                                        try {
+                                            report = withContext(Dispatchers.IO) { inspect(item, context.packageManager) }
+                                        } catch (error: Exception) {
+                                            report = ScanReport(
+                                                tr("Pemeriksaan gagal", "Inspection failed"),
+                                                listOf(error.message ?: tr("Terjadi kesalahan saat memeriksa berkas.", "An error occurred while inspecting the file.")),
+                                                emptyList()
+                                            )
+                                        } finally {
+                                            busy = false
+                                        }
                                     }
-                                }, enabled = !busy) { Icon(Icons.Default.Security, contentDescription = "Periksa") }
+                                }, enabled = !busy) { Icon(Icons.Default.Security, contentDescription = tr("Periksa", "Inspect")) }
                             }
                             Text("SHA-256: ${item.sha256}", style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = {
                                 files.remove(item)
                                 item.file.delete()
-                                status = "Berkas dihapus dari SafeGame Guard."
+                                status = tr("Berkas dihapus dari SafeGame Guard.", "File removed from SafeGame Guard.")
                             }) { Text(tr("Hapus dari aplikasi", "Remove from app")) }
                         }
                     }
@@ -860,7 +869,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 if (result.warnings.isNotEmpty()) {
                                     Text(tr("Perlu ditinjau", "Needs review"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                                     result.warnings.forEach { Text("! $it") }
-                                } else Text("Tidak ditemukan indikator struktur yang diperiksa. Ini bukan jaminan bebas malware.")
+                                } else Text(tr("Tidak ditemukan indikator struktur yang diperiksa. Ini bukan jaminan bebas malware.", "No checked structural indicators were found. This does not guarantee the file is malware-free."))
                             }
                         }
                     }
