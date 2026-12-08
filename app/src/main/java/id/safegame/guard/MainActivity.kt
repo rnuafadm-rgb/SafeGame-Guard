@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.StatFs
 import android.view.WindowManager
 import android.provider.Settings
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -86,55 +87,74 @@ private fun SafeGameGuardApp(context: Context) {
                 } ?: emptyList()
         }
         files.addAll(restored)
-        if (restored.isNotEmpty()) status = "${restored.size} berkas impor dipulihkan dari penyimpanan aplikasi."
-    }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (restored.isNotEmpty()) status = "${restored.size} berkas impor dipul    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) scope.launch {
             busy = true
             try {
-                val added = withContext(Dispatchers.IO) {
-                    uris.mapNotNull { uri ->
-                        val name = (uri.lastPathSegment ?: "file").substringAfterLast('/')
-                            .substringAfterLast(':').replace(Regex("[^A-Za-z0-9._-]"), "_")
-                        val extension = name.substringAfterLast('.', "").lowercase()
-                        if (extension !in setOf("zip", "apk")) return@mapNotNull null
-                        val dir = File(context.filesDir, "imports").apply { mkdirs() }
-                        val dest = File(dir, "${System.currentTimeMillis()}_$name")
-                        try {
-                            var copied = 0L
-                            val input = context.contentResolver.openInputStream(uri)
-                                ?: throw IllegalArgumentException("Berkas tidak dapat dibaca.")
-                            input.use { source ->
-                                dest.outputStream().buffered().use { output ->
-                                    val buffer = ByteArray(8192)
-                                    while (true) {
-                                        val count = source.read(buffer)
-                                        if (count < 0) break
-                                        copied += count
-                                        if (copied > MAX_IMPORT_BYTES) {
-                                            throw IllegalArgumentException("Ukuran setiap berkas dibatasi 200 MB.")
+                val availableSlots = (30 - files.size).coerceAtLeast(0)
+                val result = withContext(Dispatchers.IO) {
+                    val added = mutableListOf<ImportedFile>()
+                    val issues = mutableListOf<String>()
+                    if (availableSlots == 0) {
+                        issues += "Batas 30 berkas impor sudah tercapai."
+                    } else {
+                        uris.take(availableSlots).forEach { uri ->
+                            var dest: File? = null
+                            try {
+                                val originalName = context.contentResolver.query(
+                                    uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                                )?.use { cursor ->
+                                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                    if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+                                } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+                                val name = originalName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                                val extension = name.substringAfterLast('.', "").lowercase()
+                                if (extension !in setOf("zip", "apk")) {
+                                    issues += "$originalName dilewati: format bukan ZIP/APK."
+                                    return@forEach
+                                }
+                                val dir = File(context.filesDir, "imports").apply { mkdirs() }
+                                dest = File(dir, "\${System.nanoTime()}_$name")
+                                var copied = 0L
+                                val input = context.contentResolver.openInputStream(uri)
+                                    ?: throw IllegalArgumentException("berkas tidak dapat dibaca")
+                                input.use { source ->
+                                    dest!!.outputStream().buffered().use { output ->
+                                        val buffer = ByteArray(8192)
+                                        while (true) {
+                                            val count = source.read(buffer)
+                                            if (count < 0) break
+                                            copied += count
+                                            if (copied > MAX_IMPORT_BYTES) {
+                                                throw IllegalArgumentException("ukuran melebihi 200 MB")
+                                            }
+                                            output.write(buffer, 0, count)
                                         }
-                                        output.write(buffer, 0, count)
                                     }
                                 }
+                                val kind = if (extension == "apk") "APK" else "ZIP"
+                                added += ImportedFile(dest!!, kind, dest!!.length(), sha256(dest!!))
+                            } catch (e: Exception) {
+                                dest?.delete()
+                                issues += "\${uri.lastPathSegment ?: "Berkas"} gagal: \${e.message ?: "kesalahan file"}."
                             }
-                            val kind = if (extension == "apk") "APK" else "ZIP"
-                            ImportedFile(dest, kind, dest.length(), sha256(dest))
-                        } catch (e: Exception) {
-                            dest.delete()
-                            throw e
                         }
                     }
+                    Pair(added, issues)
                 }
-                files.addAll(added)
-                status = if (added.isEmpty()) {
-                    "Pilih berkas dengan format ZIP atau APK (maksimal 200 MB per berkas)."
-                } else {
-                    "${added.size} berkas berhasil diimpor. Daftar akan dipulihkan saat aplikasi dibuka lagi."
+                files.addAll(result.first)
+                status = buildString {
+                    if (result.first.isNotEmpty()) append("\${result.first.size} berkas berhasil diimpor.")
+                    if (result.second.isNotEmpty()) {
+                        if (isNotEmpty()) append(" ")
+                        append(result.second.take(4).joinToString(" "))
+                        if (result.second.size > 4) append(" Dan \${result.second.size - 4} berkas lainnya dilewati.")
+                    }
+                    if (isEmpty()) append("Pilih ZIP/APK (maksimal 200 MB per berkas; maksimal 30 berkas tersimpan).")
                 }
-            } catch (e: Exception) {
-                status = "Impor gagal: ${e.message ?: "kesalahan file"}"
             } finally { busy = false }
+        }
+    }finally { busy = false }
         }
     }
 
