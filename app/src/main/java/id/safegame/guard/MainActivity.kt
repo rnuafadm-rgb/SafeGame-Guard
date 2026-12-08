@@ -344,7 +344,7 @@ private fun SafeGameGuardApp(context: Context) {
                         Card {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(tr("Ringkasan", "Overview"), style = MaterialTheme.typography.titleLarge)
-                                Text("${gameLinks.size} game tersimpan • ${files.size} berkas diperiksa/disimpan • ${installedApps.size} aplikasi terdeteksi pada pemindaian terakhir")
+                                Text(tr("${gameLinks.size} game tersimpan • ${files.size} berkas disimpan • ${installedApps.size} aplikasi terdeteksi pada pemindaian terakhir", "${gameLinks.size} games saved • ${files.size} files stored • ${installedApps.size} apps found in the last scan"))
                                 Text(tr("Gunakan navigasi bawah untuk membuka setiap bagian.", "Use the bottom navigation to open each section."), style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -393,7 +393,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 label = { Text(tr("Nama paket", "Bundle name")) },
-                                placeholder = { Text("Contoh: Paket RPG Saya") }
+                                placeholder = { Text(tr("Contoh: Paket RPG Saya", "Example: My RPG Bundle")) }
                             )
                             OutlinedTextField(
                                 value = bundleFirstUrl,
@@ -454,7 +454,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 Text(bundle.name, style = MaterialTheme.typography.titleMedium)
                                 listOf(bundle.firstUrl, bundle.secondUrl).forEachIndexed { index, url ->
                                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text("Tautan ${index + 1}: ${Uri.parse(url).host ?: "Situs"}", style = MaterialTheme.typography.bodyMedium)
+                                        Text(tr("Tautan ${index + 1}: ${Uri.parse(url).host ?: "Situs"}", "Link ${index + 1}: ${Uri.parse(url).host ?: "Website"}"), style = MaterialTheme.typography.bodyMedium)
                                         Text(url, style = MaterialTheme.typography.bodySmall, maxLines = 2)
                                         OutlinedButton(
                                             onClick = {
@@ -469,7 +469,7 @@ private fun SafeGameGuardApp(context: Context) {
                                         ) {
                                             Icon(Icons.Default.OpenInBrowser, contentDescription = null)
                                             Spacer(Modifier.width(8.dp))
-                                            Text("Buka tautan ${index + 1} di SafeGame Guard")
+                                            Text(tr("Buka tautan ${index + 1} di SafeGame Guard", "Open link ${index + 1} in SafeGame Guard"))
                                         }
                                     }
                                 }
@@ -601,7 +601,7 @@ private fun SafeGameGuardApp(context: Context) {
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (appScanBusy) "Memindai…" else "Pindai aplikasi terpasang")
+                                Text(if (appScanBusy) tr("Memindai…", "Scanning…") else tr("Pindai aplikasi terpasang", "Scan installed apps"))
                             }
                             Text(appScanMessage, style = MaterialTheme.typography.bodySmall)
                             installedApps.forEach { app ->
@@ -619,11 +619,11 @@ private fun SafeGameGuardApp(context: Context) {
                                         val intent = Intent(Intent.ACTION_VIEW, market)
                                         if (intent.resolveActivity(context.packageManager) == null) intent.data = web
                                         runCatching { context.startActivity(intent) }
-                                            .onFailure { appScanMessage = "Halaman toko tidak dapat dibuka untuk ${app.label}." }
-                                    }) { Text("Periksa di toko") }
+                                            .onFailure { appScanMessage = tr("Halaman toko tidak dapat dibuka untuk ${app.label}.", "Could not open the store page for ${app.label}.") }
+                                    }) { Text(tr("Periksa di toko", "View in store")) }
                                 }
                             }
-                            Text("Catatan: Android membatasi visibilitas aplikasi. Pemindaian ini menampilkan aplikasi berikon peluncur yang terlihat oleh aplikasi, bukan jaminan seluruh game terpasang. SafeGame Guard tidak mengunduh atau memasang pembaruan diam-diam.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Catatan: Android membatasi visibilitas aplikasi. Pemindaian ini menampilkan aplikasi berikon peluncur yang terlihat oleh aplikasi, bukan jaminan seluruh game terpasang. SafeGame Guard tidak mengunduh atau memasang pembaruan diam-diam.", "Note: Android limits app visibility. This scan shows launcher apps visible to this app and may not include every installed game. SafeGame Guard does not silently download or install updates."), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -806,7 +806,7 @@ private fun SafeGameGuardApp(context: Context) {
                                     scope.launch {
                                         busy = true
                                         try {
-                                            report = withContext(Dispatchers.IO) { inspect(item, context.packageManager) }
+                                            report = withContext(Dispatchers.IO) { inspect(item, context.packageManager, englishLanguage) }
                                         } catch (error: Exception) {
                                             report = ScanReport(
                                                 tr("Pemeriksaan gagal", "Inspection failed"),
@@ -840,14 +840,14 @@ private fun SafeGameGuardApp(context: Context) {
                                             appendLine("SafeGame Guard — Laporan Pemeriksaan")
                                             appendLine(result.title)
                                             appendLine()
-                                            appendLine("Rincian:")
+                                            appendLine(tr("Rincian:", "Details:"))
                                             result.details.forEach { appendLine("• $it") }
                                             appendLine()
-                                            appendLine("Peringatan:")
-                                            if (result.warnings.isEmpty()) appendLine("Tidak ada indikator struktur yang diperiksa; ini bukan jaminan bebas malware.")
+                                            appendLine(tr("Peringatan:", "Warnings:"))
+                                            if (result.warnings.isEmpty()) appendLine(tr("Tidak ada indikator struktur yang diperiksa; ini bukan jaminan bebas malware.", "No checked structural indicators were found; this does not guarantee the file is malware-free."))
                                             else result.warnings.forEach { appendLine("! $it") }
                                             appendLine()
-                                            appendLine("Catatan: pemeriksaan dasar, bukan antivirus penuh. APK tidak dijalankan atau dipasang.")
+                                            appendLine(tr("Catatan: pemeriksaan dasar, bukan antivirus penuh. APK tidak dijalankan atau dipasang.", "Note: basic inspection only, not a full antivirus. APK files are not run or installed."))
                                         }
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
@@ -892,7 +892,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
     val prefs = remember { context.getSharedPreferences("safe_downloads", Context.MODE_PRIVATE) }
     val manager = remember { context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
     var url by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Masukkan URL berkas HTTPS langsung.") }
+    var message by remember(englishLanguage) { mutableStateOf(if (englishLanguage) "Enter a direct HTTPS file URL." else "Masukkan URL berkas HTTPS langsung.") }
     val records = remember { mutableStateListOf<DownloadRecord>() }
     val scope = rememberCoroutineScope()
     fun tr(id: String, en: String) = if (englishLanguage) en else id
@@ -1161,28 +1161,33 @@ private fun DeviceStatus(context: Context, englishLanguage: Boolean) {
         }
     }
 }
-private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanReport {
-    val details = mutableListOf("Jenis berkas: ${item.kind}", "Ukuran: ${formatBytes(item.size)}", "SHA-256: ${item.sha256}")
+private fun inspect(item: ImportedFile, packageManager: PackageManager, englishLanguage: Boolean): ScanReport {
+    fun tr(id: String, en: String) = if (englishLanguage) en else id
+    val details = mutableListOf(
+        tr("Jenis berkas: \${item.kind}", "File type: \${item.kind}"),
+        tr("Ukuran: \${formatBytes(item.size)}", "Size: \${formatBytes(item.size)}"),
+        "SHA-256: \${item.sha256}"
+    )
     val warnings = mutableListOf<String>()
     fun warn(message: String) {
         if (warnings.size < 50) warnings += message
     }
 
     if (item.kind == "ZIP") {
-        val maxEntries = 5000
-        val maxEntryBytes = 100L * 1024L * 1024L
-        val maxExpandedBytes = 512L * 1024L * 1024L
-        val maxCompressionRatio = 100L
+        // Stream local ZIP entries instead of ZipFile: this avoids loading a potentially
+        // enormous central directory into memory on low-RAM Android devices.
+        val maxEntries = 2000
+        val maxEntryBytes = 50L * 1024L * 1024L
+        val maxExpandedBytes = 150L * 1024L * 1024L
         try {
-            ZipFile(item.file).use { zip ->
-                val entries = zip.entries()
-                val seenPaths = HashSet<String>()
-                val samplePaths = mutableListOf<String>()
-                var count = 0
-                var expandedBytes = 0L
-                var stoppedByLimit = false
-                while (entries.hasMoreElements()) {
-                    val entry = entries.nextElement()
+            var count = 0
+            var expandedBytes = 0L
+            var stoppedByLimit = false
+            val seenPaths = HashSet<String>()
+            val samplePaths = mutableListOf<String>()
+            java.util.zip.ZipInputStream(item.file.inputStream().buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
                     count++
                     val path = entry.name.replace('\\', '/')
                     val normalized = path.trimStart('/')
@@ -1190,87 +1195,81 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                     if (path.startsWith("/") || Regex("^[A-Za-z]:").containsMatchIn(path) ||
                         path.split('/').any { it == ".." } || path.any { it.code == 0 }
                     ) {
-                        warn("Nama entri mengandung jalur tidak aman: ${entry.name.take(100)}")
+                        warn(tr("Nama entri mengandung jalur tidak aman: \${entry.name.take(100)}", "Entry contains an unsafe path: \${entry.name.take(100)}"))
                     }
                     if (!seenPaths.add(normalized)) {
-                        warn("Nama entri duplikat ditemukan: ${entry.name.take(100)}")
+                        warn(tr("Nama entri duplikat ditemukan: \${entry.name.take(100)}", "Duplicate entry name found: \${entry.name.take(100)}"))
                     }
                     val ext = path.substringAfterLast('.', "").lowercase()
                     if (ext in setOf("apk", "dex", "jar", "exe", "bat", "cmd", "ps1", "sh")) {
-                        warn("Entri dapat dieksekusi atau dipasang: ${entry.name.take(100)}")
+                        warn(tr("Entri dapat dieksekusi atau dipasang: \${entry.name.take(100)}", "Executable or installable entry: \${entry.name.take(100)}"))
                     }
                     if (ext in setOf("html", "htm", "js", "mjs", "wasm")) {
-                        warn("Entri berisi konten web yang dapat dijalankan di browser: ${entry.name.take(100)}")
+                        warn(tr("Entri berisi konten web yang dapat dijalankan di browser: \${entry.name.take(100)}", "Entry contains web content that can run in a browser: \${entry.name.take(100)}"))
                     }
-                    if (entry.size >= 0L) {
-                        if (entry.size > maxEntryBytes) {
-                            warn("Satu entri melebihi batas pemeriksaan 100 MB.")
-                            stoppedByLimit = true
-                            break
-                        }
-                        if (entry.size > maxExpandedBytes - expandedBytes) {
-                            warn("Ukuran total hasil ekstraksi terindikasi melebihi batas 512 MB.")
-                            stoppedByLimit = true
-                            break
-                        }
-                        expandedBytes += entry.size
-                    }
-                    if (entry.size > 0L && entry.compressedSize >= 0L) {
-                        val ratio = if (entry.compressedSize == 0L) Double.POSITIVE_INFINITY
-                            else entry.size.toDouble() / entry.compressedSize.coerceAtLeast(1L).toDouble()
-                        if (ratio > maxCompressionRatio.toDouble()) {
-                            warn("Rasio kompresi entri sangat tinggi; kemungkinan arsip perlu ditinjau.")
-                        }
-                    }
-                    if (count >= maxEntries && entries.hasMoreElements()) {
-                        warn("Jumlah entri melebihi batas pemeriksaan 5.000.")
+
+                    if (entry.size > maxEntryBytes) {
+                        warn(tr("Satu entri melebihi batas pemeriksaan 50 MB.", "An entry exceeds the 50 MB inspection limit."))
                         stoppedByLimit = true
-                        break
                     }
+                    var entryBytes = 0L
+                    val buffer = ByteArray(8192)
+                    while (!stoppedByLimit) {
+                        val read = zip.read(buffer)
+                        if (read < 0) break
+                        entryBytes += read
+                        expandedBytes += read
+                        if (entryBytes > maxEntryBytes) {
+                            warn(tr("Data satu entri melampaui batas 50 MB; pemeriksaan dihentikan.", "One entry expanded beyond 50 MB; inspection was stopped."))
+                            stoppedByLimit = true
+                        } else if (expandedBytes > maxExpandedBytes) {
+                            warn(tr("Data hasil dekompresi melampaui batas 150 MB; pemeriksaan dihentikan.", "Expanded data exceeded the 150 MB limit; inspection was stopped."))
+                            stoppedByLimit = true
+                        }
+                    }
+                    runCatching { zip.closeEntry() }
+                    if (entry.size >= 0L && entry.size > maxEntryBytes) stoppedByLimit = true
+                    if (count >= maxEntries && !stoppedByLimit) {
+                        warn(tr("Jumlah entri mencapai batas pemeriksaan 2.000.", "The inspection limit of 2,000 entries was reached."))
+                        stoppedByLimit = true
+                    }
+                    if (stoppedByLimit) break
                 }
-                details += "Jumlah entri yang diperiksa: $count"
-                details += "Perkiraan ukuran data tak terkompresi: ${formatBytes(expandedBytes)}"
-                if (samplePaths.isNotEmpty()) details += "Contoh isi arsip: ${samplePaths.joinToString(", ")}"
-                if (samplePaths.any { it.substringAfterLast('/', it).equals("index.html", true) }) {
-                    details += "index.html ditemukan. Berkas ini hanya dicatat; SafeGame Guard tidak menjalankan konten dari arsip."
-                }
-                if (stoppedByLimit) details += "Pemeriksaan dihentikan saat batas keamanan tercapai."
-                if (warnings.size >= 50) details += "Daftar peringatan dibatasi agar aplikasi tetap responsif."
             }
-        } catch (_: Exception) {
-            warn("Struktur ZIP tidak dapat dibaca atau arsip rusak.")
+            if (count == 0) {
+                warn(tr("Tidak ada entri ZIP yang dapat dibaca; arsip mungkin kosong atau tidak valid.", "No readable ZIP entries were found; the archive may be empty or invalid."))
+            }
+            details += tr("Jumlah entri yang diperiksa: $count", "Entries inspected: $count")
+            details += tr("Data yang dibaca secara aman: \${formatBytes(expandedBytes)}", "Data safely read: \${formatBytes(expandedBytes)}")
+            if (samplePaths.isNotEmpty()) details += tr("Contoh isi arsip: \${samplePaths.joinToString(", ")}", "Archive samples: \${samplePaths.joinToString(", ")}")
+            if (samplePaths.any { it.substringAfterLast('/', it).equals("index.html", true) }) {
+                details += tr("index.html ditemukan. Konten arsip tidak dijalankan.", "index.html found. Archive content was not executed.")
+            }
+            if (stoppedByLimit) details += tr("Pemeriksaan dihentikan saat batas keamanan tercapai.", "Inspection stopped after reaching a safety limit.")
+            if (warnings.size >= 50) details += tr("Daftar peringatan dibatasi agar aplikasi tetap responsif.", "Warnings are capped to keep the app responsive.")
+        } catch (error: Exception) {
+            warn(tr("Struktur ZIP tidak dapat dibaca atau arsip rusak: \${error.message ?: "format tidak valid"}.", "ZIP structure could not be read or the archive is damaged: \${error.message ?: "invalid format"}."))
         }
     } else if (item.kind == "APK") {
-        details += "Berkas APK terdeteksi. Pemeriksaan ini membaca metadata paket dan izin yang diminta; bukan analisis kode atau perilaku."
+        details += tr("Berkas APK terdeteksi. Pemeriksaan membaca metadata paket dan izin; bukan analisis kode atau perilaku.", "APK detected. Inspection reads package metadata and requested permissions, not code or runtime behavior.")
         val packageInfo = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageArchiveInfo(
-                    item.file.absolutePath,
-                    PackageManager.PackageInfoFlags.of(
-                        (PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES).toLong()
-                    )
-                )
+                packageManager.getPackageArchiveInfo(item.file.absolutePath, PackageManager.PackageInfoFlags.of(
+                    (PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES).toLong()
+                ))
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 @Suppress("DEPRECATION")
-                packageManager.getPackageArchiveInfo(
-                    item.file.absolutePath,
-                    PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
-                )
+                packageManager.getPackageArchiveInfo(item.file.absolutePath, PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES)
             } else {
                 @Suppress("DEPRECATION")
-                packageManager.getPackageArchiveInfo(
-                    item.file.absolutePath,
-                    PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNATURES
-                )
+                packageManager.getPackageArchiveInfo(item.file.absolutePath, PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNATURES)
             }
-        } catch (_: Exception) {
-            null
-        }
+        } catch (_: Exception) { null }
         if (packageInfo == null) {
-            warn("Metadata APK tidak dapat dibaca. Berkas mungkin rusak atau bukan APK yang valid.")
+            warn(tr("Metadata APK tidak dapat dibaca. Berkas mungkin rusak atau bukan APK yang valid.", "APK metadata could not be read. The file may be damaged or not a valid APK."))
         } else {
-            details += "Nama paket: ${packageInfo.packageName}"
-            details += "Versi: ${packageInfo.versionName ?: "tidak dicantumkan"}"
+            details += tr("Nama paket: \${packageInfo.packageName}", "Package name: \${packageInfo.packageName}")
+            details += tr("Versi: \${packageInfo.versionName ?: "tidak dicantumkan"}", "Version: \${packageInfo.versionName ?: "not specified"}")
             val signerBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 packageInfo.signingInfo?.apkContentsSigners?.map { it.toByteArray() }.orEmpty()
             } else {
@@ -1278,53 +1277,40 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                 packageInfo.signatures?.map { it.toByteArray() }.orEmpty()
             }
             if (signerBytes.isEmpty()) {
-                warn("Sertifikat penandatangan APK tidak dapat dibaca.")
+                warn(tr("Sertifikat penandatangan APK tidak dapat dibaca.", "APK signing certificate could not be read."))
             } else {
-                details += "Sertifikat penandatangan terdeteksi: ${signerBytes.size}"
+                details += tr("Sertifikat penandatangan terdeteksi: \${signerBytes.size}", "Signing certificates detected: \${signerBytes.size}")
                 signerBytes.take(5).forEachIndexed { index, bytes ->
-                    val fingerprint = MessageDigest.getInstance("SHA-256").digest(bytes)
-                        .joinToString("") { "%02x".format(it) }
-                    details += "Sidik jari sertifikat ${index + 1} (SHA-256): $fingerprint"
+                    val fingerprint = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                    details += tr("Sidik jari sertifikat \${index + 1} (SHA-256): $fingerprint", "Certificate fingerprint \${index + 1} (SHA-256): $fingerprint")
                 }
-                if (signerBytes.size > 5) details += "Daftar sertifikat dipersingkat."
+                if (signerBytes.size > 5) details += tr("Daftar sertifikat dipersingkat.", "Certificate list shortened.")
             }
             val requested = packageInfo.requestedPermissions?.toList().orEmpty().distinct().sorted()
-            details += "Jumlah izin yang diminta: ${requested.size}"
+            details += tr("Jumlah izin yang diminta: \${requested.size}", "Requested permissions: \${requested.size}")
             if (requested.isEmpty()) {
-                details += "APK tidak mencantumkan izin yang diminta."
+                details += tr("APK tidak mencantumkan izin yang diminta.", "The APK does not list requested permissions.")
             } else {
-                val notable = requested.filter { permission ->
-                    permission in setOf(
-                        "android.permission.READ_SMS",
-                        "android.permission.SEND_SMS",
-                        "android.permission.RECEIVE_SMS",
-                        "android.permission.READ_CONTACTS",
-                        "android.permission.WRITE_CONTACTS",
-                        "android.permission.READ_CALL_LOG",
-                        "android.permission.RECORD_AUDIO",
-                        "android.permission.CAMERA",
-                        "android.permission.ACCESS_FINE_LOCATION",
-                        "android.permission.ACCESS_BACKGROUND_LOCATION",
-                        "android.permission.READ_PHONE_STATE",
-                        "android.permission.QUERY_ALL_PACKAGES",
-                        "android.permission.REQUEST_INSTALL_PACKAGES",
-                        "android.permission.SYSTEM_ALERT_WINDOW"
-                    )
-                }
-                details += "Izin yang perlu ditinjau: ${notable.size}"
+                val notable = requested.filter { it in setOf(
+                    "android.permission.READ_SMS", "android.permission.SEND_SMS", "android.permission.RECEIVE_SMS",
+                    "android.permission.READ_CONTACTS", "android.permission.WRITE_CONTACTS", "android.permission.READ_CALL_LOG",
+                    "android.permission.RECORD_AUDIO", "android.permission.CAMERA", "android.permission.ACCESS_FINE_LOCATION",
+                    "android.permission.ACCESS_BACKGROUND_LOCATION", "android.permission.READ_PHONE_STATE",
+                    "android.permission.QUERY_ALL_PACKAGES", "android.permission.REQUEST_INSTALL_PACKAGES",
+                    "android.permission.SYSTEM_ALERT_WINDOW"
+                ) }
+                details += tr("Izin yang perlu ditinjau: \${notable.size}", "Permissions to review: \${notable.size}")
                 notable.take(30).forEach { details += it }
-                if (notable.isNotEmpty()) {
-                    warn("APK meminta izin sensitif. Pastikan izin tersebut sesuai fungsi aplikasi sebelum memasang.")
-                }
-                if (requested.size > 30) details += "Daftar izin dipersingkat; total izin tetap ${requested.size}."
+                if (notable.isNotEmpty()) warn(tr("APK meminta izin sensitif. Pastikan izin sesuai fungsi aplikasi sebelum memasang.", "The APK requests sensitive permissions. Check that they match the app's purpose before installing."))
+                if (requested.size > 30) details += tr("Daftar izin dipersingkat; total izin tetap \${requested.size}.", "Permission list shortened; total permissions: \${requested.size}.")
             }
         }
-        warn("APK tidak dijalankan atau dipasang oleh SafeGame Guard.")
-        warn("Pemeriksaan ini tidak memverifikasi tanda tangan, isi kode, atau perilaku saat aplikasi berjalan.")
+        warn(tr("APK tidak dijalankan atau dipasang oleh SafeGame Guard.", "SafeGame Guard does not run or install APK files."))
+        warn(tr("Pemeriksaan ini tidak memverifikasi isi kode atau perilaku saat aplikasi berjalan.", "This inspection does not verify code contents or runtime behavior."))
     } else {
-        warn("Ekstensi bukan ZIP atau APK; pemeriksaan struktur terbatas.")
+        warn(tr("Ekstensi bukan ZIP atau APK; pemeriksaan struktur terbatas.", "File extension is not ZIP or APK; structural inspection is limited."))
     }
-    return ScanReport("Hasil pemeriksaan: ${item.file.name}", details, warnings.distinct())
+    return ScanReport(tr("Hasil pemeriksaan: \${item.file.name}", "Inspection result: \${item.file.name}"), details, warnings.distinct())
 }
 
 private fun sha256(file: File): String {
