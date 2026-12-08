@@ -12,8 +12,8 @@ android {
         minSdk = 23
         // Target Android 13 for a focused compatibility test build.
         targetSdk = 33
-        versionCode = 1000020
-        versionName = "7.0.0"
+        versionCode = 1000030
+        versionName = "8.0.0"
     }
     signingConfigs {
         create("release") {
@@ -51,6 +51,7 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.core:core-splashscreen:1.2.0")
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
