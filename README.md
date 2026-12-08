@@ -2,20 +2,32 @@
 
 SafeGame Guard is an Android app for organizing browser-game links and checking game files.
 
+## Official download portal
+
+Portal source: `docs/`. After GitHub Pages is enabled, the site will be available at:
+
+`https://rnuafadm-rgb.github.io/SafeGame-Guard/`
+
+The portal reads published GitHub Releases and displays APK assets, release notes, file size, and SHA-256 assets.
+
+## Releases and packages
+
+- Android APK installers are distributed as **GitHub Release assets**.
+- Version tags matching `v*` trigger a debug build and publish a clearly labelled **Preview** release with a SHA-256 checksum.
+- GitHub Packages is not used for raw APK files; it is designed for supported package registries such as Maven, npm, NuGet, and container images.
+- Debug APKs are for testing only. They are not production or Play Store builds.
+
 ## Features
-- Save multiple HTTPS game links; each entry has its own Play button.
-- Open supported browser games inside the app using Android WebView.
-- Remove saved links from the library.
-- Import multiple ZIP/APK files through Android's document picker.
-- Calculate SHA-256 and inspect basic ZIP structure without extracting or executing contents.
+- Save multiple HTTPS game links and open supported browser games in Android WebView.
+- Import ZIP/APK files for basic local inspection.
+- Calculate SHA-256 and inspect basic ZIP structure without executing contents.
 - Display device storage and available RAM information.
-- Build a debug APK automatically with GitHub Actions after pushes to `main`.
 
 ## Compatibility limits
-This is a browser-game launcher, **not a universal emulator**. It can play only games built for the web that are compatible with Android WebView. A link alone cannot turn a PC, console, or native Android game into a playable browser game; those need their own compatible emulator/runtime or the official app. Some sites also block embedded browsers.
+This is a browser-game launcher, not a universal emulator. It can play only web games compatible with Android WebView. Some sites block embedded browsers.
 
 ## Security notes
-The ZIP/APK checks are basic inspection, not full antivirus protection or a guarantee that a file is safe. APKs are not installed or executed by this app. Use links and files only from sources you trust.
+ZIP/APK checks are basic inspection, not full antivirus protection or a guarantee that a file is safe. The portal does not certify the app or override Google Play Protect. Verify release checksums and install only software from sources you trust.
 
 ## Build
-Open the **Actions** tab and select **Build SafeGame Guard APK**. After a successful run, download the `SafeGame-Guard-debug` artifact. It contains a debug APK for testing, not a Play Store release.
+Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v1.1.0-preview` creates a GitHub Preview release with the APK and checksum.
