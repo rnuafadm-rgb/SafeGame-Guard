@@ -45,6 +45,7 @@ private const val MAX_IMPORT_BYTES = 200L * 1024L * 1024L
 data class ImportedFile(val file: File, val kind: String, val size: Long, val sha256: String)
 data class ScanReport(val title: String, val details: List<String>, val warnings: List<String>)
 data class InstalledGameCandidate(val label: String, val packageName: String, val versionName: String)
+data class GameLinkBundle(val name: String, val firstUrl: String, val secondUrl: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,6 +69,31 @@ private fun SafeGameGuardApp(context: Context) {
     var appScanMessage by remember { mutableStateOf("Pindai aplikasi yang memiliki ikon peluncur di perangkat.") }
     var appScanBusy by remember { mutableStateOf(false) }
     var gameLinkMessage by remember { mutableStateOf("Tambahkan tautan HTTPS untuk game berbasis web.") }
+    var bundleName by remember { mutableStateOf("") }
+    var bundleFirstUrl by remember { mutableStateOf("") }
+    var bundleSecondUrl by remember { mutableStateOf("") }
+    val gameBundles = remember {
+        mutableStateListOf<GameLinkBundle>().apply {
+            val saved = context.getSharedPreferences("game_link_bundles", Context.MODE_PRIVATE)
+                .getStringSet("bundles", emptySet()).orEmpty()
+            saved.forEach { encoded ->
+                val parts = encoded.split("|")
+                if (parts.size == 3) {
+                    val values = parts.map { Uri.decode(it) }
+                    if (values[1].startsWith("https://") && values[2].startsWith("https://")) {
+                        add(GameLinkBundle(values[0], values[1], values[2]))
+                    }
+                }
+            }
+        }
+    }
+    fun persistGameBundles() {
+        val encoded = gameBundles.map {
+            listOf(it.name, it.firstUrl, it.secondUrl).joinToString("|") { value -> Uri.encode(value) }
+        }.toSet()
+        context.getSharedPreferences("game_link_bundles", Context.MODE_PRIVATE)
+            .edit().putStringSet("bundles", encoded).apply()
+    }
     val gameSettings = remember { context.getSharedPreferences("game_settings", Context.MODE_PRIVATE) }
     var dataSaver by remember { mutableStateOf(gameSettings.getBoolean("data_saver", false)) }
     var keepScreenOn by remember { mutableStateOf(gameSettings.getBoolean("keep_screen_on", true)) }
@@ -276,6 +302,110 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 if (selectedTab == "Game") {
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Paket Game (2 tautan)", style = MaterialTheme.typography.titleLarge)
+                            Text("Kelompokkan dua tautan yang saling melengkapi dalam satu paket. Contohnya halaman game dan dokumentasi/berkas pendukung.")
+                            OutlinedTextField(
+                                value = bundleName,
+                                onValueChange = { bundleName = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Nama paket") },
+                                placeholder = { Text("Contoh: Paket RPG Saya") }
+                            )
+                            OutlinedTextField(
+                                value = bundleFirstUrl,
+                                onValueChange = { bundleFirstUrl = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Tautan pertama (HTTPS)") },
+                                placeholder = { Text("https://...") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                            )
+                            OutlinedTextField(
+                                value = bundleSecondUrl,
+                                onValueChange = { bundleSecondUrl = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Tautan kedua (HTTPS)") },
+                                placeholder = { Text("https://...") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                            )
+                            Button(
+                                onClick = {
+                                    val first = bundleFirstUrl.trim()
+                                    val second = bundleSecondUrl.trim()
+                                    fun validHttps(value: String): Boolean {
+                                        val parsed = runCatching { Uri.parse(value) }.getOrNull()
+                                        return parsed?.scheme.equals("https", true) && !parsed?.host.isNullOrBlank()
+                                    }
+                                    when {
+                                        bundleName.isBlank() -> gameLinkMessage = "Isi nama paket terlebih dahulu."
+                                        !validHttps(first) || !validHttps(second) -> gameLinkMessage = "Kedua tautan harus berupa alamat HTTPS yang valid."
+                                        first == second -> gameLinkMessage = "Gunakan dua tautan yang berbeda."
+                                        gameBundles.any { it.name.equals(bundleName.trim(), true) } -> gameLinkMessage = "Nama paket sudah digunakan."
+                                        else -> {
+                                            gameBundles.add(GameLinkBundle(bundleName.trim(), first, second))
+                                            persistGameBundles()
+                                            bundleName = ""
+                                            bundleFirstUrl = ""
+                                            bundleSecondUrl = ""
+                                            gameLinkMessage = "Paket berhasil disimpan."
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.LibraryAdd, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Simpan paket")
+                            }
+                            Text("Paket hanya mengelompokkan tautan. ZIP/APK tetap tidak dijalankan langsung di WebView dan pemasangan aplikasi memerlukan persetujuan Android.", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                if (gameBundles.isNotEmpty()) {
+                    item { Text("Paket tersimpan", style = MaterialTheme.typography.titleLarge) }
+                    items(gameBundles, key = { "bundle:" + it.name }) { bundle ->
+                        Card {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(bundle.name, style = MaterialTheme.typography.titleMedium)
+                                listOf(bundle.firstUrl, bundle.secondUrl).forEachIndexed { index, url ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text("Tautan ${index + 1}: ${Uri.parse(url).host ?: "Situs"}", style = MaterialTheme.typography.bodyMedium)
+                                        Text(url, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                        OutlinedButton(
+                                            onClick = {
+                                                context.startActivity(
+                                                    Intent(context, GameActivity::class.java)
+                                                        .putExtra(GameActivity.EXTRA_URL, url)
+                                                        .putExtra(GameActivity.EXTRA_DATA_SAVER, dataSaver)
+                                                        .putExtra(GameActivity.EXTRA_KEEP_SCREEN_ON, keepScreenOn)
+                                                )
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Icon(Icons.Default.OpenInBrowser, contentDescription = null)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text("Buka tautan ${index + 1} di SafeGame Guard")
+                                        }
+                                    }
+                                }
+                                TextButton(onClick = {
+                                    gameBundles.remove(bundle)
+                                    persistGameBundles()
+                                    gameLinkMessage = "Paket dihapus."
+                                }) {
+                                    Icon(Icons.Default.Delete, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Hapus paket")
+                                }
+                            }
+                        }
+                    }
+                }
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
