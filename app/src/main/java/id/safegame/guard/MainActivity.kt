@@ -66,7 +66,7 @@ private fun extractGameArchive(archive: File, gamesRoot: File): File {
                 val entry = entries.nextElement()
                 entryCount++
                 require(entryCount <= MAX_GAME_ARCHIVE_ENTRIES) { "Arsip berisi terlalu banyak entri (maksimal 2.500)." }
-                val rawPath = entry.name.replace('\\\\', '/')
+                val rawPath = entry.name.replace('\\', '/')
                 val cleanPath = rawPath.trimEnd('/')
                 val segments = cleanPath.split('/')
                 require(
