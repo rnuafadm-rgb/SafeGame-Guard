@@ -864,8 +864,12 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                                 .setDescription(tr("Unduhan SafeGame Guard", "SafeGame Guard download"))
                                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                                 .setAllowedOverRoaming(false)
-                                .setAllowedOverMetered(!dataSaver)
                                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                                request.setAllowedOverMetered(!dataSaver)
+                            } else if (dataSaver) {
+                                request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI)
+                            }
                             val downloadId = manager.enqueue(request)
                             val saved = prefs.getStringSet("ids", emptySet()).orEmpty().toMutableSet()
                             saved.add(downloadId.toString())
