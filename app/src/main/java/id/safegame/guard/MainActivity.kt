@@ -23,6 +23,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -247,26 +250,27 @@ private fun SafeGameGuardApp(context: Context) {
 
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = Color(0xFF2457D6),
+            primary = Color(0xFF176B87),
             onPrimary = Color.White,
-            primaryContainer = Color(0xFFE8EEFF),
-            onPrimaryContainer = Color(0xFF102B67),
-            secondary = Color(0xFF52678F),
+            primaryContainer = Color(0xFFD5F5FF),
+            onPrimaryContainer = Color(0xFF073746),
+            secondary = Color(0xFF6255B5),
             onSecondary = Color.White,
-            secondaryContainer = Color(0xFFE9EFFA),
-            onSecondaryContainer = Color(0xFF1B3157),
-            tertiary = Color(0xFF087E8B),
-            background = Color(0xFFF3F6FC),
+            secondaryContainer = Color(0xFFEAE5FF),
+            onSecondaryContainer = Color(0xFF25185E),
+            tertiary = Color(0xFF008A72),
+            background = Color(0xFFF1F8FA),
             surface = Color(0xFFFFFFFF),
-            surfaceVariant = Color(0xFFE9EEF7),
-            outline = Color(0xFFD6DEEB)
+            surfaceVariant = Color(0xFFE3F0F3),
+            outline = Color(0xFFBED3DA)
         )
     ) {
+      CompositionLocalProvider(LocalIndication provides rememberRipple(bounded = true, color = Color(0xFF00CFFF))) {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
-                    titleContentColor = Color(0xFF17233D),
+                    containerColor = Color(0xFFEAF8FB),
+                    titleContentColor = Color(0xFF103746),
                     navigationIconContentColor = MaterialTheme.colorScheme.primary,
                     actionIconContentColor = MaterialTheme.colorScheme.primary
                 ),
@@ -291,9 +295,9 @@ private fun SafeGameGuardApp(context: Context) {
             )
         }, bottomBar = {
             NavigationBar(
-                containerColor = Color.White,
+                containerColor = Color(0xFFEAF8FB),
                 contentColor = MaterialTheme.colorScheme.primary,
-                tonalElevation = 5.dp
+                tonalElevation = 8.dp
             ) {
                 listOf("Beranda", "Game", "Unduhan", "Keamanan", "Pengaturan").forEach { tab ->
                     val icon = when (tab) {
@@ -1021,6 +1025,7 @@ private fun SafeGameGuardApp(context: Context) {
             profileTargetUrl = null
             gameLinkMessage = tr("Profil adaptasi disimpan untuk game ini.", "Adaptation profile saved for this game.")
         }) { Text(tr("Simpan", "Save")) } }, dismissButton = { TextButton(onClick = { profileTargetUrl = null }) { Text(tr("Batal", "Cancel")) } })
+      }
     }
 }
 
