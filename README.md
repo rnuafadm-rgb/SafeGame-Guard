@@ -1,6 +1,6 @@
 # SafeGame Guard
 
-SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **10.00.00 (Android 13 compatibility target)**.
+SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.3.0 (Android 13 compatibility target)**.
 
 ## Official download portal
 
@@ -37,6 +37,20 @@ ZIP/APK checks are basic inspection, not full antivirus protection or a guarante
 ## Privacy and vulnerability reporting
 - Read [PRIVACY.md](PRIVACY.md) for local data handling and third-party website limitations.
 - Read [SECURITY.md](SECURITY.md) for known security limits and responsible vulnerability reporting.
+
+
+## Persistent release signing (required for updateable release APKs)
+
+The workflow is prepared to use one persistent Android keystore. The repository owner must add these four values under **Settings → Secrets and variables → Actions → New repository secret**:
+
+- `ANDROID_KEYSTORE_BASE64`: Base64-encoded contents of the persistent `.jks` or `.keystore` file.
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: alias stored in that keystore.
+- `ANDROID_KEY_PASSWORD`: key password.
+
+Never commit the keystore or put passwords in source code, issues, or chat. Keep an offline backup of the keystore and its passwords. If the keystore is lost, Android will not accept a future update signed with a different key as an in-place update. The workflow validates the keystore and alias before building the release APK. If the secrets are missing, it intentionally publishes only a debug preview; a successful debug build does **not** mean release signing is configured.
+
+For downloading a public preview APK, use the **Releases** page and its browser download asset link. The Actions artifact API ZIP endpoint may return HTTP 401 when opened without an authenticated GitHub session.
 
 ## Build
 Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v10.00.00` creates a GitHub Preview release with the APK and checksum. Build verification runs unit tests, Android lint, and APK signature verification.
