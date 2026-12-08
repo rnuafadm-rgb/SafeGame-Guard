@@ -54,6 +54,24 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 14
+      - name: Publish latest Android preview for website downloads
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: preview-${{ github.run_number }}
+          name: SafeGame Guard ${{ github.run_number }} (Android Preview)
+          body: |
+            ## SafeGame Guard — Android preview
+
+            Build otomatis dari branch main untuk pengujian. Ini APK debug-signed, bukan rilis Google Play dan tidak bersertifikat Google Play Protect.
+
+            Cocokkan SHA256SUMS.txt setelah mengunduh. Tanda tangan debug dapat berubah antar-build CI, sehingga APK ini tidak dijamin dapat dipasang sebagai pembaruan di atas build debug sebelumnya.
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
       - name: Publish preview release for version tags
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
