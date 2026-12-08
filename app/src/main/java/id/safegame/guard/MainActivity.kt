@@ -218,18 +218,29 @@ private fun SafeGameGuardApp(context: Context) {
 
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = Color(0xFF3157C8),
+            primary = Color(0xFF2457D6),
             onPrimary = Color.White,
-            primaryContainer = Color(0xFFE7EDFF),
-            onPrimaryContainer = Color(0xFF142C68),
-            secondary = Color(0xFF586B91),
-            background = Color(0xFFF5F7FC),
-            surface = Color.White,
-            surfaceVariant = Color(0xFFEBEFF7)
+            primaryContainer = Color(0xFFE8EEFF),
+            onPrimaryContainer = Color(0xFF102B67),
+            secondary = Color(0xFF52678F),
+            onSecondary = Color.White,
+            secondaryContainer = Color(0xFFE9EFFA),
+            onSecondaryContainer = Color(0xFF1B3157),
+            tertiary = Color(0xFF087E8B),
+            background = Color(0xFFF3F6FC),
+            surface = Color(0xFFFFFFFF),
+            surfaceVariant = Color(0xFFE9EEF7),
+            outline = Color(0xFFD6DEEB)
         )
     ) {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.White,
+                    titleContentColor = Color(0xFF17233D),
+                    navigationIconContentColor = MaterialTheme.colorScheme.primary,
+                    actionIconContentColor = MaterialTheme.colorScheme.primary
+                ),
                 navigationIcon = {
                     Icon(
                         Icons.Default.Shield,
@@ -250,7 +261,11 @@ private fun SafeGameGuardApp(context: Context) {
                 }
             )
         }, bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = Color.White,
+                contentColor = MaterialTheme.colorScheme.primary,
+                tonalElevation = 5.dp
+            ) {
                 listOf("Beranda", "Game", "Keamanan", "Pengaturan").forEach { tab ->
                     val icon = when (tab) {
                         "Beranda" -> Icons.Default.Home
@@ -268,8 +283,14 @@ private fun SafeGameGuardApp(context: Context) {
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label, maxLines = 1) }
+                        icon = {
+                            Icon(
+                                icon,
+                                contentDescription = label,
+                                modifier = Modifier.size(if (selectedTab == tab) 25.dp else 22.dp)
+                            )
+                        },
+                        label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                     )
                 }
             }
