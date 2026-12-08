@@ -20,7 +20,8 @@ The portal reads published GitHub Releases and displays APK assets, release note
 ## Features
 - Save multiple HTTPS game links and open supported browser games in Android WebView.
 - Import ZIP/APK files for basic local inspection.
-- Calculate SHA-256 and inspect basic ZIP structure without executing contents.
+- Calculate SHA-256 and inspect ZIP structure with entry-count, per-entry size, expanded-size, duplicate-path, and compression-ratio limits.
+- Reject WebView TLS certificate errors instead of bypassing them.
 - Display device storage and available RAM information.
 
 ## Compatibility limits
@@ -28,6 +29,10 @@ This is a browser-game launcher, not a universal emulator. It can play only web 
 
 ## Security notes
 ZIP/APK checks are basic inspection, not full antivirus protection or a guarantee that a file is safe. The portal does not certify the app or override Google Play Protect. Verify release checksums and install only software from sources you trust.
+
+## Privacy and vulnerability reporting
+- Read [PRIVACY.md](PRIVACY.md) for local data handling and third-party website limitations.
+- Read [SECURITY.md](SECURITY.md) for known security limits and responsible vulnerability reporting.
 
 ## Build
 Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v1.1.0-preview` creates a GitHub Preview release with the APK and checksum.
