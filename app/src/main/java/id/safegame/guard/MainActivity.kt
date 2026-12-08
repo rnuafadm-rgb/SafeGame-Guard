@@ -69,16 +69,19 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SafeGameGuardApp(context: Context) {
     val scope = rememberCoroutineScope()
+    val gameSettings = remember { context.getSharedPreferences("game_settings", Context.MODE_PRIVATE) }
+    var englishLanguage by remember { mutableStateOf(gameSettings.getBoolean("english_language", false)) }
+    fun tr(indonesian: String, english: String): String = if (englishLanguage) english else indonesian
     val files = remember { mutableStateListOf<ImportedFile>() }
     var report by remember { mutableStateOf<ScanReport?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Pilih ZIP atau APK untuk diperiksa.") }
+    var status by remember(englishLanguage) { mutableStateOf(tr("Pilih ZIP atau APK untuk diperiksa.", "Choose a ZIP or APK file to inspect.")) }
     var gameLinkInput by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("Beranda") }
     var installedApps by remember { mutableStateOf<List<InstalledGameCandidate>>(emptyList()) }
-    var appScanMessage by remember { mutableStateOf("Pindai aplikasi yang memiliki ikon peluncur di perangkat.") }
+    var appScanMessage by remember(englishLanguage) { mutableStateOf(tr("Pindai aplikasi yang memiliki ikon peluncur di perangkat.", "Scan apps with launcher icons on this device.")) }
     var appScanBusy by remember { mutableStateOf(false) }
-    var gameLinkMessage by remember { mutableStateOf("Tambahkan tautan HTTPS untuk game berbasis web.") }
+    var gameLinkMessage by remember(englishLanguage) { mutableStateOf(tr("Tambahkan tautan HTTPS untuk game berbasis web.", "Add an HTTPS link for a web game.")) }
     var bundleName by remember { mutableStateOf("") }
     var bundleFirstUrl by remember { mutableStateOf("") }
     var bundleSecondUrl by remember { mutableStateOf("") }
@@ -104,10 +107,7 @@ private fun SafeGameGuardApp(context: Context) {
         context.getSharedPreferences("game_link_bundles", Context.MODE_PRIVATE)
             .edit().putStringSet("bundles", encoded).apply()
     }
-    val gameSettings = remember { context.getSharedPreferences("game_settings", Context.MODE_PRIVATE) }
-    var englishLanguage by remember { mutableStateOf(gameSettings.getBoolean("english_language", false)) }
     var confirmClearStorage by remember { mutableStateOf(false) }
-    fun tr(indonesian: String, english: String): String = if (englishLanguage) english else indonesian
     var dataSaver by remember { mutableStateOf(gameSettings.getBoolean("data_saver", false)) }
     var keepScreenOn by remember { mutableStateOf(gameSettings.getBoolean("keep_screen_on", true)) }
     val gameLinks = remember {
@@ -145,7 +145,7 @@ private fun SafeGameGuardApp(context: Context) {
                 } ?: emptyList()
         }
         files.addAll(restored)
-        if (restored.isNotEmpty()) status = "${restored.size} berkas impor dipulihkan."
+        if (restored.isNotEmpty()) status = tr("${restored.size} berkas impor dipulihkan.", "${restored.size} imported files restored.")
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -158,7 +158,7 @@ private fun SafeGameGuardApp(context: Context) {
                     val added = mutableListOf<ImportedFile>()
                     val issues = mutableListOf<String>()
                     if (availableSlots == 0) {
-                        issues += "Batas 30 berkas impor sudah tercapai."
+                        issues += tr("Batas 30 berkas impor sudah tercapai.", "The 30-file import limit has been reached.")
                     } else {
                         uris.take(availableSlots).forEach { uri ->
                             var dest: File? = null
@@ -172,14 +172,14 @@ private fun SafeGameGuardApp(context: Context) {
                                 val name = originalName.replace(Regex("[^A-Za-z0-9._-]"), "_")
                                 val extension = name.substringAfterLast('.', "").lowercase()
                                 if (extension !in setOf("zip", "apk")) {
-                                    issues += "$originalName dilewati: format bukan ZIP/APK."
+                                    issues += tr("$originalName dilewati: format bukan ZIP/APK.", "$originalName skipped: not a ZIP/APK file.")
                                     return@forEach
                                 }
                                 val dir = File(context.filesDir, "imports").apply { mkdirs() }
                                 dest = File(dir, "${System.nanoTime()}_$name")
                                 var copied = 0L
                                 val input = context.contentResolver.openInputStream(uri)
-                                    ?: throw IllegalArgumentException("berkas tidak dapat dibaca")
+                                    ?: throw IllegalArgumentException(tr("berkas tidak dapat dibaca", "file cannot be read"))
                                 input.use { source ->
                                     dest!!.outputStream().buffered().use { output ->
                                         val buffer = ByteArray(8192)
@@ -188,7 +188,7 @@ private fun SafeGameGuardApp(context: Context) {
                                             if (count < 0) break
                                             copied += count
                                             if (copied > importLimitBytes(context)) {
-                                                throw IllegalArgumentException("ukuran melebihi batas perangkat ${formatBytes(importLimitBytes(context))}")
+                                                throw IllegalArgumentException(tr("ukuran melebihi batas perangkat ${formatBytes(importLimitBytes(context))}", "file exceeds this device limit of ${formatBytes(importLimitBytes(context))}"))
                                             }
                                             output.write(buffer, 0, count)
                                         }
@@ -198,13 +198,13 @@ private fun SafeGameGuardApp(context: Context) {
                                 val digest = sha256(dest!!)
                                 if (!existingHashes.add(digest)) {
                                     dest!!.delete()
-                                    issues += "$originalName dilewati: berkas duplikat."
+                                    issues += tr("$originalName dilewati: berkas duplikat.", "$originalName skipped: duplicate file.")
                                     return@forEach
                                 }
                                 added += ImportedFile(dest!!, kind, dest!!.length(), digest)
                             } catch (e: Exception) {
                                 dest?.delete()
-                                issues += "${uri.lastPathSegment ?: "Berkas"} gagal: ${e.message ?: "kesalahan file"}."
+                                issues += tr("${uri.lastPathSegment ?: "Berkas"} gagal: ${e.message ?: "kesalahan file"}.", "${uri.lastPathSegment ?: "File"} failed: ${e.message ?: "file error"}.")
                             }
                         }
                     }
@@ -212,13 +212,13 @@ private fun SafeGameGuardApp(context: Context) {
                 }
                 files.addAll(result.first)
                 status = buildString {
-                    if (result.first.isNotEmpty()) append("${result.first.size} berkas berhasil diimpor.")
+                    if (result.first.isNotEmpty()) append(tr("${result.first.size} berkas berhasil diimpor.", "${result.first.size} files imported successfully."))
                     if (result.second.isNotEmpty()) {
                         if (isNotEmpty()) append(" ")
                         append(result.second.take(4).joinToString(" "))
-                        if (result.second.size > 4) append(" Dan ${result.second.size - 4} berkas lainnya dilewati.")
+                        if (result.second.size > 4) append(tr(" Dan ${result.second.size - 4} berkas lainnya dilewati.", " And ${result.second.size - 4} more files were skipped."))
                     }
-                    if (isEmpty()) append("Pilih ZIP/APK (batas per berkas ${formatBytes(importLimitBytes(context))} pada perangkat ini; maksimal 30 berkas tersimpan).")
+                    if (isEmpty()) append(tr("Pilih ZIP/APK (batas per berkas ${formatBytes(importLimitBytes(context))} pada perangkat ini; maksimal 30 berkas tersimpan).", "Choose ZIP/APK files (per-file limit ${formatBytes(importLimitBytes(context))} on this device; up to 30 files stored)."))
                 }
             } finally {
                 busy = false
@@ -266,7 +266,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 },
                 actions = {
-                    Icon(Icons.Default.Security, contentDescription = "Pemeriksaan dasar", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.Security, contentDescription = tr("Pemeriksaan dasar", "Basic inspection"), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(16.dp))
                 }
             )
@@ -551,14 +551,14 @@ private fun SafeGameGuardApp(context: Context) {
                                         .putExtra(GameActivity.EXTRA_KEEP_SCREEN_ON, keepScreenOn)
                                 )
                             }) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = "Mainkan game")
+                                Icon(Icons.Default.PlayArrow, contentDescription = tr("Mainkan game", "Play game"))
                             }
                             IconButton(onClick = {
                                 gameLinks.remove(gameUrl)
                                 persistGameLinks()
                                 gameLinkMessage = tr("Link dihapus.", "Link deleted.")
                             }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Hapus link")
+                                Icon(Icons.Default.Delete, contentDescription = tr("Hapus link", "Delete link"))
                             }
                         }
                     }
@@ -567,7 +567,7 @@ private fun SafeGameGuardApp(context: Context) {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(tr("Pusat Game Terpasang & Pembaruan", "Installed apps & store"), style = MaterialTheme.typography.titleLarge)
-                            Text("Pindai aplikasi yang memiliki ikon peluncur. Pilih Periksa di Play Store untuk membuka halaman toko aplikasi. Versi terbaru hanya dapat dipastikan oleh toko atau sumber resmi game.")
+                            Text(tr("Pindai aplikasi yang memiliki ikon peluncur. Pilih Periksa di Play Store untuk membuka halaman toko aplikasi. Versi terbaru hanya dapat dipastikan oleh toko atau sumber resmi game.", "Scan apps with launcher icons. Choose View in Store to open the app store page. Only the store or game publisher can confirm the latest version."))
                             Button(
                                 onClick = {
                                     scope.launch {
@@ -587,12 +587,12 @@ private fun SafeGameGuardApp(context: Context) {
                                                         @Suppress("DEPRECATION")
                                                         context.packageManager.getPackageInfo(info.packageName, 0).versionName
                                                     }
-                                                }.getOrNull() ?: "tidak diketahui"
+                                                }.getOrNull() ?: tr("tidak diketahui", "unknown")
                                                 InstalledGameCandidate(label, info.packageName, version)
                                             }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
                                         }
                                         installedApps = result
-                                        appScanMessage = if (result.isEmpty()) "Tidak ada aplikasi peluncur lain yang terdeteksi." else "${result.size} aplikasi dengan ikon peluncur ditemukan. Daftar ini dapat mencakup aplikasi non-game."
+                                        appScanMessage = if (result.isEmpty()) tr("Tidak ada aplikasi peluncur lain yang terdeteksi.", "No other launcher apps were detected.") else tr("${result.size} aplikasi dengan ikon peluncur ditemukan. Daftar ini dapat mencakup aplikasi non-game.", "${result.size} launcher apps found. The list may include non-game apps.")
                                         appScanBusy = false
                                     }
                                 },
@@ -876,7 +876,7 @@ private fun SafeGameGuardApp(context: Context) {
                 }
                 item {
                     Text(
-                        "Catatan: pemeriksaan ini bersifat dasar, bukan antivirus penuh. Jangan instal APK atau membuka file dari sumber yang tidak dipercaya. Aplikasi tidak memaksa menutup aplikasi lain atau menjalankan game.",
+                        tr("Catatan: pemeriksaan ini bersifat dasar, bukan antivirus penuh. Jangan instal APK atau membuka file dari sumber yang tidak dipercaya. Aplikasi tidak memaksa menutup aplikasi lain atau menjalankan game.", "Note: this is basic inspection, not a full antivirus. Do not install APKs or open files from untrusted sources. The app does not force-close other apps or run game files."),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -1008,7 +1008,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                             if (record.successful) {
                                 TextButton(onClick = {
                                     if (files.size >= 30) {
-                                        onStatus("Batas 30 berkas impor sudah tercapai.")
+                                        onStatus(tr("Batas 30 berkas impor sudah tercapai.", "The 30-file import limit has been reached."))
                                     } else {
                                         scope.launch {
                                             val imported = withContext(Dispatchers.IO) {
@@ -1016,16 +1016,16 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                                                 try {
                                                     val extension = record.title.substringAfterLast('.', "").lowercase()
                                                     if (extension !in setOf("zip", "apk")) {
-                                                        throw IllegalArgumentException("Format unduhan bukan ZIP atau APK.")
+                                                        throw IllegalArgumentException(tr("Format unduhan bukan ZIP atau APK.", "Downloaded file is not ZIP or APK format."))
                                                     }
                                                     val uri = manager.getUriForDownloadedFile(record.id)
-                                                        ?: throw IllegalArgumentException("Unduhan belum tersedia.")
+                                                        ?: throw IllegalArgumentException(tr("Unduhan belum tersedia.", "Download is not available yet."))
                                                     val directory = File(context.filesDir, "imports").apply { mkdirs() }
                                                     val safeName = record.title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90)
                                                     destination = File(directory, "${System.nanoTime()}_${safeName}")
                                                     var copied = 0L
                                                     val source = context.contentResolver.openInputStream(uri)
-                                                        ?: throw IllegalArgumentException("Berkas tidak dapat dibaca.")
+                                                        ?: throw IllegalArgumentException(tr("Berkas tidak dapat dibaca.", "File cannot be read."))
                                                     source.use { input ->
                                                         destination!!.outputStream().buffered().use { output ->
                                                             val buffer = ByteArray(8192)
@@ -1034,7 +1034,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                                                                 if (count < 0) break
                                                                 copied += count
                                                                 if (copied > importLimitBytes(context)) {
-                                                                    throw IllegalArgumentException("Ukuran melebihi batas perangkat ${formatBytes(importLimitBytes(context))}.")
+                                                                    throw IllegalArgumentException(tr("Ukuran melebihi batas perangkat ${formatBytes(importLimitBytes(context))}.", "File exceeds this device limit of ${formatBytes(importLimitBytes(context))}."))
                                                                 }
                                                                 output.write(buffer, 0, count)
                                                             }
@@ -1049,10 +1049,10 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                                             }
                                             if (files.any { it.sha256 == imported.sha256 }) {
                                                 withContext(Dispatchers.IO) { imported.file.delete() }
-                                                onStatus("Berkas unduhan dilewati karena isinya sudah ada di pustaka.")
+                                                onStatus(tr("Berkas unduhan dilewati karena isinya sudah ada di pustaka.", "Downloaded file skipped because the same content is already in the library."))
                                             } else {
                                                 files.add(imported)
-                                                onStatus("Berkas unduhan berhasil dimasukkan ke pemeriksaan: ${imported.file.name}")
+                                                onStatus(tr("Berkas unduhan berhasil dimasukkan ke pemeriksaan: ${imported.file.name}", "Downloaded file added for inspection: ${imported.file.name}"))
                                             }
                                         }
                                     }
@@ -1227,7 +1227,9 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
                             stoppedByLimit = true
                         }
                     }
-                    runCatching { zip.closeEntry() }
+                    // Do not drain a truncated entry after hitting a limit: closeEntry() can
+                    // decompress the remainder and defeat the expansion cap.
+                    if (!stoppedByLimit) runCatching { zip.closeEntry() }
                     if (entry.size >= 0L && entry.size > maxEntryBytes) stoppedByLimit = true
                     if (count >= maxEntries && !stoppedByLimit) {
                         warn(tr("Jumlah entri mencapai batas pemeriksaan 2.000.", "The inspection limit of 2,000 entries was reached."))
