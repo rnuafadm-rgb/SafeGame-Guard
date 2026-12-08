@@ -55,6 +55,7 @@ data class ImportedFile(val file: File, val kind: String, val size: Long, val sh
 data class ScanReport(val title: String, val details: List<String>, val warnings: List<String>)
 data class InstalledGameCandidate(val label: String, val packageName: String, val versionName: String)
 data class GameLinkBundle(val name: String, val firstUrl: String, val secondUrl: String)
+data class GameAdaptationProfile(val genre: String, val orientation: String, val performance: String, val sizeMb: String)
 data class DownloadRecord(val id: Long, val title: String, val status: String, val progress: Int, val successful: Boolean, val sourceUrl: String?)
 
 class MainActivity : ComponentActivity() {
@@ -77,6 +78,16 @@ private fun SafeGameGuardApp(context: Context) {
     var busy by remember { mutableStateOf(false) }
     var status by remember(englishLanguage) { mutableStateOf(tr("Pilih ZIP atau APK untuk diperiksa.", "Choose a ZIP or APK file to inspect.")) }
     var gameLinkInput by remember { mutableStateOf("") }
+    val adaptationPrefs = remember { context.getSharedPreferences("game_adaptation_profiles", Context.MODE_PRIVATE) }
+    var profileTargetUrl by remember { mutableStateOf<String?>(null) }
+    var profileGenre by remember { mutableStateOf("Auto") }
+    var profileOrientation by remember { mutableStateOf("Auto") }
+    var profilePerformance by remember { mutableStateOf("Normal") }
+    var profileSizeMb by remember { mutableStateOf("") }
+    fun profileFor(url: String): GameAdaptationProfile {
+        val key = url.hashCode().toString()
+        return GameAdaptationProfile(adaptationPrefs.getString("${key}_genre", "Auto") ?: "Auto", adaptationPrefs.getString("${key}_orientation", "Auto") ?: "Auto", adaptationPrefs.getString("${key}_performance", "Normal") ?: "Normal", adaptationPrefs.getString("${key}_size_mb", "") ?: "")
+    }
     var selectedTab by remember { mutableStateOf("Beranda") }
     var installedApps by remember { mutableStateOf<List<InstalledGameCandidate>>(emptyList()) }
     var appScanMessage by remember(englishLanguage) { mutableStateOf(tr("Pindai aplikasi yang memiliki ikon peluncur di perangkat.", "Scan apps with launcher icons on this device.")) }
@@ -542,6 +553,16 @@ private fun SafeGameGuardApp(context: Context) {
                             Column(Modifier.weight(1f)) {
                                 Text(Uri.parse(gameUrl).host ?: "Game", style = MaterialTheme.typography.titleMedium)
                                 Text(gameUrl, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                val gameProfile = profileFor(gameUrl)
+                                Text(tr("Profil: ${gameProfile.genre} • ${gameProfile.orientation} • ${gameProfile.performance}", "Profile: ${gameProfile.genre} • ${gameProfile.orientation} • ${gameProfile.performance}"), style = MaterialTheme.typography.labelSmall)
+                                TextButton(onClick = {
+                                    val savedProfile = profileFor(gameUrl)
+                                    profileTargetUrl = gameUrl
+                                    profileGenre = savedProfile.genre
+                                    profileOrientation = savedProfile.orientation
+                                    profilePerformance = savedProfile.performance
+                                    profileSizeMb = savedProfile.sizeMb
+                                }) { Text(tr("Atur adaptasi game", "Configure game adaptation")) }
                             }
                             IconButton(onClick = {
                                 context.startActivity(
@@ -549,6 +570,9 @@ private fun SafeGameGuardApp(context: Context) {
                                         .putExtra(GameActivity.EXTRA_URL, gameUrl)
                                         .putExtra(GameActivity.EXTRA_DATA_SAVER, dataSaver)
                                         .putExtra(GameActivity.EXTRA_KEEP_SCREEN_ON, keepScreenOn)
+                                        .putExtra(GameActivity.EXTRA_ORIENTATION, profileFor(gameUrl).orientation)
+                                        .putExtra(GameActivity.EXTRA_PERFORMANCE, profileFor(gameUrl).performance)
+                                        .putExtra(GameActivity.EXTRA_GENRE, profileFor(gameUrl).genre)
                                 )
                             }) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = tr("Mainkan game", "Play game"))
@@ -883,6 +907,32 @@ private fun SafeGameGuardApp(context: Context) {
                 }
             }
         }
+    }
+    profileTargetUrl?.let { targetUrl ->
+        AlertDialog(onDismissRequest = { profileTargetUrl = null }, title = { Text(tr("Profil adaptasi game", "Game adaptation profile")) }, text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(Uri.parse(targetUrl).host ?: targetUrl, style = MaterialTheme.typography.bodySmall)
+                Text(tr("Genre", "Genre"), style = MaterialTheme.typography.titleSmall)
+                listOf("Auto", "Romance", "RPG", "Action", "Strategy", "Simulation", "Puzzle", "Adventure", "Other").forEach { option ->
+                    Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = profileGenre == option, onClick = { profileGenre = option }); Text(option) }
+                }
+                Text(tr("Orientasi layar", "Screen orientation"), style = MaterialTheme.typography.titleSmall)
+                listOf("Auto", "Portrait", "Landscape").forEach { option ->
+                    Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = profileOrientation == option, onClick = { profileOrientation = option }); Text(when(option) { "Portrait" -> tr("Potret", "Portrait"); "Landscape" -> tr("Lanskap", "Landscape"); else -> tr("Otomatis", "Auto") }) }
+                }
+                Text(tr("Mode penggunaan", "Usage mode"), style = MaterialTheme.typography.titleSmall)
+                listOf("Economy", "Normal").forEach { option ->
+                    Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = profilePerformance == option, onClick = { profilePerformance = option }); Text(if (option == "Economy") tr("Hemat data/cache", "Data/cache saver") else tr("Normal", "Normal")) }
+                }
+                OutlinedTextField(value = profileSizeMb, onValueChange = { profileSizeMb = it.filter { ch -> ch.isDigit() || ch == '.' }.take(8) }, label = { Text(tr("Perkiraan ukuran game (MB, opsional)", "Estimated game size (MB, optional)")) }, supportingText = { Text(tr("Ukuran total tidak selalu bisa diketahui dari tautan web.", "Total size cannot always be determined from a web link.")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                Text(tr("Genre memberi label profil; tombol dan menu bawaan situs tidak dapat diubah otomatis oleh WebView.", "Genre labels the profile; built-in site controls cannot be changed automatically by WebView."), style = MaterialTheme.typography.bodySmall)
+            }
+        }, confirmButton = { TextButton(onClick = {
+            val key = targetUrl.hashCode().toString()
+            adaptationPrefs.edit().putString("${key}_genre", profileGenre).putString("${key}_orientation", profileOrientation).putString("${key}_performance", profilePerformance).putString("${key}_size_mb", profileSizeMb).apply()
+            profileTargetUrl = null
+            gameLinkMessage = tr("Profil adaptasi disimpan untuk game ini.", "Adaptation profile saved for this game.")
+        }) { Text(tr("Simpan", "Save")) } }, dismissButton = { TextButton(onClick = { profileTargetUrl = null }) { Text(tr("Batal", "Cancel")) } })
     }
 }
 
