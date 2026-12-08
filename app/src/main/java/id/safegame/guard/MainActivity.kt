@@ -72,10 +72,17 @@ private fun SafeGameGuardApp(context: Context) {
     var keepScreenOn by remember { mutableStateOf(gameSettings.getBoolean("keep_screen_on", true)) }
     val gameLinks = remember {
         mutableStateListOf<String>().apply {
-            addAll(
-                context.getSharedPreferences("game_links", Context.MODE_PRIVATE)
-                    .getStringSet("saved_links", emptySet())?.toList()?.sorted() ?: emptyList()
+            val preferences = context.getSharedPreferences("game_links", Context.MODE_PRIVATE)
+            val savedLinks = preferences.getStringSet("saved_links", null)
+            val starterGames = listOf(
+                "https://play2048.co/",
+                "https://classic.play2048.co/",
+                "https://hextris.io/"
             )
+            addAll((savedLinks ?: starterGames.toSet()).toList().sorted())
+            if (savedLinks == null) {
+                preferences.edit().putStringSet("saved_links", starterGames.toSet()).apply()
+            }
         }
     }
     fun persistGameLinks() {
