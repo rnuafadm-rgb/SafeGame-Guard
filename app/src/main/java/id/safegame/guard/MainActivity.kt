@@ -6,6 +6,8 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.os.Bundle
 import android.os.BatteryManager
 import android.os.Build
@@ -42,6 +44,7 @@ private const val MAX_IMPORT_BYTES = 200L * 1024L * 1024L
 
 data class ImportedFile(val file: File, val kind: String, val size: Long, val sha256: String)
 data class ScanReport(val title: String, val details: List<String>, val warnings: List<String>)
+data class InstalledGameCandidate(val label: String, val packageName: String, val versionName: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +63,9 @@ private fun SafeGameGuardApp(context: Context) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Pilih ZIP atau APK untuk diperiksa.") }
     var gameLinkInput by remember { mutableStateOf("") }
+    var installedApps by remember { mutableStateOf<List<InstalledGameCandidate>>(emptyList()) }
+    var appScanMessage by remember { mutableStateOf("Pindai aplikasi yang memiliki ikon peluncur di perangkat.") }
+    var appScanBusy by remember { mutableStateOf(false) }
     var gameLinkMessage by remember { mutableStateOf("Tambahkan tautan HTTPS untuk game berbasis web.") }
     val gameSettings = remember { context.getSharedPreferences("game_settings", Context.MODE_PRIVATE) }
     var dataSaver by remember { mutableStateOf(gameSettings.getBoolean("data_saver", false)) }
@@ -301,6 +307,70 @@ private fun SafeGameGuardApp(context: Context) {
                             }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Hapus link")
                             }
+                        }
+                    }
+                }
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Pusat Game Terpasang & Pembaruan", style = MaterialTheme.typography.titleLarge)
+                            Text("Pindai aplikasi yang memiliki ikon peluncur. Pilih Periksa di Play Store untuk membuka halaman toko aplikasi. Versi terbaru hanya dapat dipastikan oleh toko atau sumber resmi game.")
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        appScanBusy = true
+                                        val result = withContext(Dispatchers.IO) {
+                                            val launchIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                                            @Suppress("DEPRECATION")
+                                            val activities = context.packageManager.queryIntentActivities(launchIntent, 0)
+                                            activities.mapNotNull { resolve ->
+                                                val info = resolve.activityInfo?.applicationInfo ?: return@mapNotNull null
+                                                if (info.packageName == context.packageName) return@mapNotNull null
+                                                val label = runCatching { context.packageManager.getApplicationLabel(info).toString() }.getOrDefault(info.packageName)
+                                                val version = runCatching {
+                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                                        context.packageManager.getPackageInfo(info.packageName, PackageManager.PackageInfoFlags.of(0)).versionName
+                                                    } else {
+                                                        @Suppress("DEPRECATION")
+                                                        context.packageManager.getPackageInfo(info.packageName, 0).versionName
+                                                    }
+                                                }.getOrNull() ?: "tidak diketahui"
+                                                InstalledGameCandidate(label, info.packageName, version)
+                                            }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
+                                        }
+                                        installedApps = result
+                                        appScanMessage = if (result.isEmpty()) "Tidak ada aplikasi peluncur lain yang terdeteksi." else "${result.size} aplikasi dengan ikon peluncur ditemukan. Daftar ini dapat mencakup aplikasi non-game."
+                                        appScanBusy = false
+                                    }
+                                },
+                                enabled = !appScanBusy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (appScanBusy) "Memindai…" else "Pindai aplikasi terpasang")
+                            }
+                            Text(appScanMessage, style = MaterialTheme.typography.bodySmall)
+                            installedApps.forEach { app ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(app.label, style = MaterialTheme.typography.titleSmall)
+                                        Text("${app.packageName} • v${app.versionName}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    TextButton(onClick = {
+                                        val market = Uri.parse("market://details?id=${app.packageName}")
+                                        val web = Uri.parse("https://play.google.com/store/apps/details?id=${app.packageName}")
+                                        val intent = Intent(Intent.ACTION_VIEW, market)
+                                        if (intent.resolveActivity(context.packageManager) == null) intent.data = web
+                                        runCatching { context.startActivity(intent) }
+                                            .onFailure { appScanMessage = "Halaman toko tidak dapat dibuka untuk ${app.label}." }
+                                    }) { Text("Periksa di toko") }
+                                }
+                            }
+                            Text("Catatan: Android membatasi visibilitas aplikasi. Pemindaian ini menampilkan aplikasi berikon peluncur yang terlihat oleh aplikasi, bukan jaminan seluruh game terpasang. SafeGame Guard tidak mengunduh atau memasang pembaruan diam-diam.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
