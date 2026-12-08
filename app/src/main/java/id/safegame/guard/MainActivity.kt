@@ -153,6 +153,7 @@ private fun SafeGameGuardApp(context: Context) {
             busy = true
             try {
                 val availableSlots = (30 - files.size).coerceAtLeast(0)
+                val existingHashes = files.map { it.sha256 }.toMutableSet()
                 val result = withContext(Dispatchers.IO) {
                     val added = mutableListOf<ImportedFile>()
                     val issues = mutableListOf<String>()
@@ -194,7 +195,13 @@ private fun SafeGameGuardApp(context: Context) {
                                     }
                                 }
                                 val kind = if (extension == "apk") "APK" else "ZIP"
-                                added += ImportedFile(dest!!, kind, dest!!.length(), sha256(dest!!))
+                                val digest = sha256(dest!!)
+                                if (!existingHashes.add(digest)) {
+                                    dest!!.delete()
+                                    issues += "$originalName dilewati: berkas duplikat."
+                                    return@forEach
+                                }
+                                added += ImportedFile(dest!!, kind, dest!!.length(), digest)
                             } catch (e: Exception) {
                                 dest?.delete()
                                 issues += "${uri.lastPathSegment ?: "Berkas"} gagal: ${e.message ?: "kesalahan file"}."
@@ -999,7 +1006,10 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                                                     throw error
                                                 }
                                             }
-                                            if (imported != null) {
+                                            if (files.any { it.sha256 == imported.sha256 }) {
+                                                withContext(Dispatchers.IO) { imported.file.delete() }
+                                                onStatus("Berkas unduhan dilewati karena isinya sudah ada di pustaka.")
+                                            } else {
                                                 files.add(imported)
                                                 onStatus("Berkas unduhan berhasil dimasukkan ke pemeriksaan: ${imported.file.name}")
                                             }
@@ -1136,7 +1146,9 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                     val path = entry.name.replace('\\', '/')
                     val normalized = path.trimStart('/')
                     if (samplePaths.size < 30) samplePaths += entry.name.take(120)
-                    if (path.startsWith("/") || path.split('/').any { it == ".." } || path.any { it.code == 0 }) {
+                    if (path.startsWith("/") || Regex("^[A-Za-z]:").containsMatchIn(path) ||
+                        path.split('/').any { it == ".." } || path.any { it.code == 0 }
+                    ) {
                         warn("Nama entri mengandung jalur tidak aman: ${entry.name.take(100)}")
                     }
                     if (!seenPaths.add(normalized)) {
@@ -1163,9 +1175,9 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                         expandedBytes += entry.size
                     }
                     if (entry.size > 0L && entry.compressedSize >= 0L) {
-                        val ratio = if (entry.compressedSize == 0L) Long.MAX_VALUE
-                            else entry.size / entry.compressedSize.coerceAtLeast(1L)
-                        if (ratio > maxCompressionRatio) {
+                        val ratio = if (entry.compressedSize == 0L) Double.POSITIVE_INFINITY
+                            else entry.size.toDouble() / entry.compressedSize.coerceAtLeast(1L).toDouble()
+                        if (ratio > maxCompressionRatio.toDouble()) {
                             warn("Rasio kompresi entri sangat tinggi; kemungkinan arsip perlu ditinjau.")
                         }
                     }
@@ -1193,11 +1205,22 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 packageManager.getPackageArchiveInfo(
                     item.file.absolutePath,
-                    PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
+                    PackageManager.PackageInfoFlags.of(
+                        (PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES).toLong()
+                    )
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageArchiveInfo(
+                    item.file.absolutePath,
+                    PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
                 )
             } else {
                 @Suppress("DEPRECATION")
-                packageManager.getPackageArchiveInfo(item.file.absolutePath, PackageManager.GET_PERMISSIONS)
+                packageManager.getPackageArchiveInfo(
+                    item.file.absolutePath,
+                    PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNATURES
+                )
             }
         } catch (_: Exception) {
             null
@@ -1207,6 +1230,23 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
         } else {
             details += "Nama paket: ${packageInfo.packageName}"
             details += "Versi: ${packageInfo.versionName ?: "tidak dicantumkan"}"
+            val signerBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                packageInfo.signingInfo?.apkContentsSigners?.map { it.toByteArray() }.orEmpty()
+            } else {
+                @Suppress("DEPRECATION")
+                packageInfo.signatures?.map { it.toByteArray() }.orEmpty()
+            }
+            if (signerBytes.isEmpty()) {
+                warn("Sertifikat penandatangan APK tidak dapat dibaca.")
+            } else {
+                details += "Sertifikat penandatangan terdeteksi: ${signerBytes.size}"
+                signerBytes.take(5).forEachIndexed { index, bytes ->
+                    val fingerprint = MessageDigest.getInstance("SHA-256").digest(bytes)
+                        .joinToString("") { "%02x".format(it) }
+                    details += "Sidik jari sertifikat ${index + 1} (SHA-256): $fingerprint"
+                }
+                if (signerBytes.size > 5) details += "Daftar sertifikat dipersingkat."
+            }
             val requested = packageInfo.requestedPermissions?.toList().orEmpty().distinct().sorted()
             details += "Jumlah izin yang diminta: ${requested.size}"
             if (requested.isEmpty()) {
