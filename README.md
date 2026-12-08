@@ -1,6 +1,6 @@
 # SafeGame Guard
 
-SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **1.1.2 (Android 13 compatibility target)**.
+SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **1.1.3 (Android 13 compatibility target)**.
 
 ## Official download portal
 
@@ -39,4 +39,4 @@ ZIP/APK checks are basic inspection, not full antivirus protection or a guarante
 - Read [SECURITY.md](SECURITY.md) for known security limits and responsible vulnerability reporting.
 
 ## Build
-Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v1.1.2-preview` creates a GitHub Preview release with the APK and checksum. Build verification runs unit tests, Android lint, and APK signature verification.
+Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v1.1.3-preview` creates a GitHub Preview release with the APK and checksum. Build verification runs unit tests, Android lint, and APK signature verification.
