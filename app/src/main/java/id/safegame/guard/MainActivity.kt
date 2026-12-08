@@ -46,80 +46,6 @@ import java.util.zip.ZipFile
 private const val STANDARD_IMPORT_LIMIT_BYTES = 200L * 1024L * 1024L
 private const val LOW_RAM_IMPORT_LIMIT_BYTES = 50L * 1024L * 1024L
 
-private const val MAX_GAME_ARCHIVE_ENTRIES = 2500
-private const val MAX_GAME_ENTRY_BYTES = 64L * 1024L * 1024L
-private const val MAX_GAME_TOTAL_BYTES = 256L * 1024L * 1024L
-
-private fun extractGameArchive(archive: File, gamesRoot: File): File {
-    require(archive.isFile && archive.extension.equals("zip", true)) { "Pilih arsip ZIP yang valid." }
-    if (!gamesRoot.exists() && !gamesRoot.mkdirs()) throw IllegalStateException("Folder pustaka game tidak dapat dibuat.")
-    val gameDir = File(gamesRoot, "game_${System.nanoTime()}")
-    if (!gameDir.mkdirs()) throw IllegalStateException("Folder game tidak dapat disiapkan.")
-    try {
-        ZipFile(archive).use { zip ->
-            val entries = zip.entries()
-            val seenPaths = HashSet<String>()
-            var entryCount = 0
-            var expandedBytes = 0L
-            var indexFile: File? = null
-            while (entries.hasMoreElements()) {
-                val entry = entries.nextElement()
-                entryCount++
-                require(entryCount <= MAX_GAME_ARCHIVE_ENTRIES) { "Arsip berisi terlalu banyak entri (maksimal 2.500)." }
-                val rawPath = entry.name.replace('\\', '/')
-                val cleanPath = rawPath.trimEnd('/')
-                val segments = cleanPath.split('/')
-                require(
-                    cleanPath.isNotBlank() &&
-                        !rawPath.startsWith("/") &&
-                        !Regex("^[A-Za-z]:").containsMatchIn(cleanPath) &&
-                        segments.none { it.isBlank() || it == "." || it == ".." } &&
-                        !cleanPath.any { it.code == 0 }
-                ) { "Arsip berisi jalur file yang tidak aman." }
-                val target = File(gameDir, cleanPath).canonicalFile
-                val canonicalRoot = gameDir.canonicalFile
-                require(target.path.startsWith(canonicalRoot.path + File.separator)) { "Jalur file keluar dari folder game." }
-                require(seenPaths.add(target.path)) { "Arsip memiliki jalur file duplikat." }
-                if (entry.isDirectory) {
-                    if (!target.exists() && !target.mkdirs()) throw IllegalStateException("Folder arsip tidak dapat dibuat.")
-                    continue
-                }
-                require(entry.size <= MAX_GAME_ENTRY_BYTES || entry.size < 0L) { "Satu file di dalam arsip melebihi 64 MB." }
-                if (entry.size > 0L && entry.compressedSize >= 0L) {
-                    val compressed = entry.compressedSize
-                    require(compressed > 0L && entry.size / compressed.coerceAtLeast(1L) <= 100L) {
-                        "Rasio kompresi arsip terlalu tinggi; ekstraksi dibatalkan."
-                    }
-                }
-                target.parentFile?.let { parent ->
-                    if (!parent.exists() && !parent.mkdirs()) throw IllegalStateException("Folder tujuan tidak dapat dibuat.")
-                }
-                var copiedForEntry = 0L
-                zip.getInputStream(entry).use { input ->
-                    target.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            if (count == 0) continue
-                            copiedForEntry += count
-                            expandedBytes += count
-                            require(copiedForEntry <= MAX_GAME_ENTRY_BYTES) { "Satu file hasil ekstraksi melebihi 64 MB." }
-                            require(expandedBytes <= MAX_GAME_TOTAL_BYTES) { "Ukuran hasil ekstraksi melebihi 256 MB." }
-                            output.write(buffer, 0, count)
-                        }
-                    }
-                }
-                if (target.name.equals("index.html", true)) indexFile = target
-            }
-            return indexFile ?: throw IllegalArgumentException("Tidak ditemukan index.html. Arsip ini belum dapat dijalankan sebagai game HTML5.")
-        }
-    } catch (error: Exception) {
-        gameDir.deleteRecursively()
-        throw error
-    }
-}
-
 private fun importLimitBytes(context: Context): Long {
     val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     return if (activityManager.isLowRamDevice) LOW_RAM_IMPORT_LIMIT_BYTES else STANDARD_IMPORT_LIMIT_BYTES
@@ -695,9 +621,6 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 }
-                if (selectedTab == "Game") {
-                    item { LocalGameLibrary(context, files, englishLanguage, dataSaver, keepScreenOn) }
-                }
                 if (selectedTab == "Unduhan") {
                     item { DownloadCenter(context, dataSaver, englishLanguage, files) { status = it } }
                 }
@@ -1102,105 +1025,6 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
 
 
 @Composable
-private fun LocalGameLibrary(
-    context: Context,
-    importedFiles: List<ImportedFile>,
-    englishLanguage: Boolean,
-    dataSaver: Boolean,
-    keepScreenOn: Boolean
-) {
-    val scope = rememberCoroutineScope()
-    val gamesRoot = remember { File(context.filesDir, "games") }
-    val games = remember { mutableStateListOf<Pair<String, String>>() }
-    var busy by remember { mutableStateOf(false) }
-    var message by remember {
-        mutableStateOf(if (englishLanguage) "Import a ZIP archive, then extract it safely here." else "Impor arsip ZIP, lalu ekstrak dengan aman di sini.")
-    }
-    fun tr(id: String, en: String) = if (englishLanguage) en else id
-    fun refreshGames() {
-        games.clear()
-        if (!gamesRoot.exists()) return
-        gamesRoot.walkTopDown().maxDepth(10)
-            .filter { it.isFile && it.name.equals("index.html", true) }
-            .take(50)
-            .forEach { index ->
-                val relative = index.relativeTo(gamesRoot).invariantSeparatorsPath
-                games.add((index.parentFile?.name ?: tr("Game lokal", "Local game")) to relative)
-            }
-    }
-    LaunchedEffect(Unit) { refreshGames() }
-    Card {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text(tr("Pustaka Game Lokal (HTML5)", "Local Game Library (HTML5)"), style = MaterialTheme.typography.titleLarge)
-            Text(
-                tr(
-                    "Ekstrak ZIP yang berisi index.html untuk mencoba game HTML5 secara lokal. Ekstraksi memiliki batas ukuran dan jumlah file.",
-                    "Extract a ZIP containing index.html to try an HTML5 game locally. Extraction is limited by file count and size."
-                ),
-                style = MaterialTheme.typography.bodySmall
-            )
-            val zipFiles = importedFiles.filter { it.kind == "ZIP" }.take(10)
-            if (zipFiles.isEmpty()) {
-                Text(tr("Belum ada ZIP. Tambahkan arsip melalui tab Keamanan terlebih dahulu.", "No ZIP files yet. Add an archive from the Safety tab first."), style = MaterialTheme.typography.bodySmall)
-            } else {
-                zipFiles.forEach { archive ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(archive.file.name, modifier = Modifier.weight(1f), maxLines = 2, style = MaterialTheme.typography.bodySmall)
-                        Button(
-                            enabled = !busy,
-                            onClick = {
-                                scope.launch {
-                                    busy = true
-                                    message = tr("Memeriksa dan mengekstrak arsip…", "Checking and extracting archive…")
-                                    try {
-                                        val index = withContext(Dispatchers.IO) { extractGameArchive(archive.file, gamesRoot) }
-                                        refreshGames()
-                                        message = tr("Game siap: ", "Game ready: ") + (index.parentFile?.name ?: index.name)
-                                    } catch (error: Exception) {
-                                        message = tr("Ekstraksi dibatalkan: ", "Extraction stopped: ") + (error.message ?: tr("kesalahan file", "file error"))
-                                    } finally {
-                                        busy = false
-                                    }
-                                }
-                            }
-                        ) { Text(tr("Ekstrak", "Extract")) }
-                    }
-                }
-            }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text(message, style = MaterialTheme.typography.bodySmall)
-            HorizontalDivider()
-            Text(tr("Game yang tersedia", "Available games"), style = MaterialTheme.typography.titleMedium)
-            if (games.isEmpty()) {
-                Text(tr("Belum ada game lokal yang berhasil diekstrak.", "No local games have been extracted yet."), style = MaterialTheme.typography.bodySmall)
-            } else {
-                games.forEach { game ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(game.first, style = MaterialTheme.typography.titleSmall)
-                            Text(game.second, style = MaterialTheme.typography.bodySmall, maxLines = 2)
-                        }
-                        Button(onClick = {
-                            context.startActivity(
-                                Intent(context, GameActivity::class.java)
-                                    .putExtra(GameActivity.EXTRA_LOCAL_GAME, game.second)
-                                    .putExtra(GameActivity.EXTRA_DATA_SAVER, dataSaver)
-                                    .putExtra(GameActivity.EXTRA_KEEP_SCREEN_ON, keepScreenOn)
-                            )
-                        }) { Text(tr("Mainkan", "Play")) }
-                    }
-                }
-            }
-            Text(
-                tr("Catatan: pemeriksaan ini bukan antivirus. Hanya arsip tepercaya yang sebaiknya diekstrak; konten HTML/JavaScript lokal tetap dapat menjalankan kode di WebView.", "Note: this is not antivirus. Extract only trusted archives; local HTML/JavaScript content can still execute code in WebView."),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
 private fun DeviceProfile(context: Context, englishLanguage: Boolean) {
     fun tr(id: String, en: String) = if (englishLanguage) en else id
     val profile = remember(englishLanguage) {
@@ -1302,6 +1126,7 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
             ZipFile(item.file).use { zip ->
                 val entries = zip.entries()
                 val seenPaths = HashSet<String>()
+                val samplePaths = mutableListOf<String>()
                 var count = 0
                 var expandedBytes = 0L
                 var stoppedByLimit = false
@@ -1310,6 +1135,7 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                     count++
                     val path = entry.name.replace('\\', '/')
                     val normalized = path.trimStart('/')
+                    if (samplePaths.size < 30) samplePaths += entry.name.take(120)
                     if (path.startsWith("/") || path.split('/').any { it == ".." } || path.any { it.code == 0 }) {
                         warn("Nama entri mengandung jalur tidak aman: ${entry.name.take(100)}")
                     }
@@ -1319,6 +1145,9 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                     val ext = path.substringAfterLast('.', "").lowercase()
                     if (ext in setOf("apk", "dex", "jar", "exe", "bat", "cmd", "ps1", "sh")) {
                         warn("Entri dapat dieksekusi atau dipasang: ${entry.name.take(100)}")
+                    }
+                    if (ext in setOf("html", "htm", "js", "mjs", "wasm")) {
+                        warn("Entri berisi konten web yang dapat dijalankan di browser: ${entry.name.take(100)}")
                     }
                     if (entry.size >= 0L) {
                         if (entry.size > maxEntryBytes) {
@@ -1348,6 +1177,10 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                 }
                 details += "Jumlah entri yang diperiksa: $count"
                 details += "Perkiraan ukuran data tak terkompresi: ${formatBytes(expandedBytes)}"
+                if (samplePaths.isNotEmpty()) details += "Contoh isi arsip: ${samplePaths.join(", ")}"
+                if (samplePaths.any { it.substringAfterLast('/', it).equals("index.html", true) }) {
+                    details += "index.html ditemukan. Berkas ini hanya dicatat; SafeGame Guard tidak menjalankan konten dari arsip."
+                }
                 if (stoppedByLimit) details += "Pemeriksaan dihentikan saat batas keamanan tercapai."
                 if (warnings.size >= 50) details += "Daftar peringatan dibatasi agar aplikasi tetap responsif."
             }
