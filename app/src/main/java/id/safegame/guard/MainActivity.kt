@@ -63,6 +63,7 @@ private fun SafeGameGuardApp(context: Context) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Pilih ZIP atau APK untuk diperiksa.") }
     var gameLinkInput by remember { mutableStateOf("") }
+    var selectedTab by remember { mutableStateOf("Beranda") }
     var installedApps by remember { mutableStateOf<List<InstalledGameCandidate>>(emptyList()) }
     var appScanMessage by remember { mutableStateOf("Pindai aplikasi yang memiliki ikon peluncur di perangkat.") }
     var appScanBusy by remember { mutableStateOf(false) }
@@ -213,11 +214,29 @@ private fun SafeGameGuardApp(context: Context) {
                     Spacer(Modifier.width(16.dp))
                 }
             )
+        }, bottomBar = {
+            NavigationBar {
+                listOf("Beranda", "Game", "Keamanan", "Perangkat").forEach { tab ->
+                    val icon = when (tab) {
+                        "Beranda" -> Icons.Default.Home
+                        "Game" -> Icons.Default.SportsEsports
+                        "Keamanan" -> Icons.Default.Security
+                        else -> Icons.Default.PhoneAndroid
+                    }
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = { Icon(icon, contentDescription = tab) },
+                        label = { Text(tab) }
+                    )
+                }
+            }
         }) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (selectedTab == "Beranda") {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                         Row(
@@ -246,6 +265,17 @@ private fun SafeGameGuardApp(context: Context) {
                         }
                     }
                 }
+                    item {
+                        Card {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Ringkasan", style = MaterialTheme.typography.titleLarge)
+                                Text("${gameLinks.size} game tersimpan • ${files.size} berkas diperiksa/disimpan • ${installedApps.size} aplikasi terdeteksi pada pemindaian terakhir")
+                                Text("Gunakan navigasi bawah untuk membuka setiap bagian.", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+                if (selectedTab == "Game") {
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -387,6 +417,7 @@ private fun SafeGameGuardApp(context: Context) {
                         }
                     }
                 }
+                if (selectedTab == "Keamanan") {
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -402,6 +433,8 @@ private fun SafeGameGuardApp(context: Context) {
                         }
                     }
                 }
+                }
+                if (selectedTab == "Perangkat") {
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -490,6 +523,8 @@ private fun SafeGameGuardApp(context: Context) {
                         }
                     }
                 }
+                }
+                if (selectedTab == "Keamanan") {
                 item { Text("Berkas tersimpan", style = MaterialTheme.typography.titleLarge) }
                 if (files.isEmpty()) item { Text("Belum ada berkas. Gunakan tombol Tambah berkas.") }
                 items(files) { item ->
@@ -538,6 +573,7 @@ private fun SafeGameGuardApp(context: Context) {
                         "Catatan: pemeriksaan ini bersifat dasar, bukan antivirus penuh. Jangan instal APK atau membuka file dari sumber yang tidak dipercaya. Aplikasi tidak memaksa menutup aplikasi lain atau menjalankan game.",
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
                 }
             }
         }
