@@ -10,6 +10,7 @@ import android.view.View
 import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.SslErrorHandler
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -180,6 +181,16 @@ class GameActivity : ComponentActivity() {
         }
 
         view.webViewClient = object : WebViewClient() {
+            override fun onReceivedSslError(
+                view: WebView,
+                handler: SslErrorHandler,
+                error: android.net.http.SslError
+            ) {
+                // Never bypass certificate errors: cancel the connection.
+                handler.cancel()
+                showError("Sertifikat keamanan situs bermasalah. Koneksi dibatalkan demi melindungi perangkat.")
+            }
+
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 showLoading("Memuat halaman game…")
             }
