@@ -545,7 +545,7 @@ private fun inspect(item: ImportedFile): ScanReport {
                 while (entries.hasMoreElements()) {
                     val entry = entries.nextElement()
                     count++
-                    val path = entry.name.replace('\\\\', '/')
+                    val path = entry.name.replace('\\', '/')
                     val normalized = path.trimStart('/')
                     if (path.startsWith("/") || path.split('/').any { it == ".." } || path.any { it.code == 0 }) {
                         warn("Nama entri mengandung jalur tidak aman: ${entry.name.take(100)}")
