@@ -55,7 +55,7 @@ data class ImportedFile(val file: File, val kind: String, val size: Long, val sh
 data class ScanReport(val title: String, val details: List<String>, val warnings: List<String>)
 data class InstalledGameCandidate(val label: String, val packageName: String, val versionName: String)
 data class GameLinkBundle(val name: String, val firstUrl: String, val secondUrl: String)
-data class DownloadRecord(val id: Long, val title: String, val status: String, val progress: Int)
+data class DownloadRecord(val id: Long, val title: String, val status: String, val progress: Int, val successful: Boolean)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -591,7 +591,7 @@ private fun SafeGameGuardApp(context: Context) {
                 }
                 }
                 if (selectedTab == "Unduhan") {
-                    item { DownloadCenter(context, dataSaver, englishLanguage) }
+                    item { DownloadCenter(context, dataSaver, englishLanguage, files) { status = it } }
                 }
                 if (selectedTab == "Keamanan") {
                 item {
@@ -809,12 +809,13 @@ private fun SafeGameGuardApp(context: Context) {
 
 
 @Composable
-private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage: Boolean) {
+private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage: Boolean, files: MutableList<ImportedFile>, onStatus: (String) -> Unit) {
     val prefs = remember { context.getSharedPreferences("safe_downloads", Context.MODE_PRIVATE) }
     val manager = remember { context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
     var url by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Masukkan URL berkas HTTPS langsung.") }
     val records = remember { mutableStateListOf<DownloadRecord>() }
+    val scope = rememberCoroutineScope()
     fun tr(id: String, en: String) = if (englishLanguage) en else id
     fun refresh() {
         records.clear()
@@ -835,7 +836,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                         DownloadManager.STATUS_FAILED -> tr("Gagal", "Failed")
                         else -> tr("Tidak diketahui", "Unknown")
                     }
-                    records.add(DownloadRecord(id, title, status, percent))
+                    records.add(DownloadRecord(id, title, status, percent, code == DownloadManager.STATUS_SUCCESSFUL))
                 }
             }
         }
@@ -900,6 +901,56 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                         Text(record.title, style = MaterialTheme.typography.titleSmall)
                         Text(record.status + if (record.progress > 0) " • " + record.progress + "%" else "", style = MaterialTheme.typography.bodySmall)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            if (record.successful) {
+                                TextButton(onClick = {
+                                    if (files.size >= 30) {
+                                        onStatus("Batas 30 berkas impor sudah tercapai.")
+                                    } else {
+                                        scope.launch {
+                                            val imported = withContext(Dispatchers.IO) {
+                                                var destination: File? = null
+                                                try {
+                                                    val extension = record.title.substringAfterLast('.', "").lowercase()
+                                                    if (extension !in setOf("zip", "apk")) {
+                                                        throw IllegalArgumentException("Format unduhan bukan ZIP atau APK.")
+                                                    }
+                                                    val uri = manager.getUriForDownloadedFile(record.id)
+                                                        ?: throw IllegalArgumentException("Unduhan belum tersedia.")
+                                                    val directory = File(context.filesDir, "imports").apply { mkdirs() }
+                                                    val safeName = record.title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90)
+                                                    destination = File(directory, "${System.nanoTime()}_${safeName}")
+                                                    var copied = 0L
+                                                    val source = context.contentResolver.openInputStream(uri)
+                                                        ?: throw IllegalArgumentException("Berkas tidak dapat dibaca.")
+                                                    source.use { input ->
+                                                        destination!!.outputStream().buffered().use { output ->
+                                                            val buffer = ByteArray(8192)
+                                                            while (true) {
+                                                                val count = input.read(buffer)
+                                                                if (count < 0) break
+                                                                copied += count
+                                                                if (copied > importLimitBytes(context)) {
+                                                                    throw IllegalArgumentException("Ukuran melebihi batas perangkat ${formatBytes(importLimitBytes(context))}.")
+                                                                }
+                                                                output.write(buffer, 0, count)
+                                                            }
+                                                        }
+                                                    }
+                                                    val kind = if (extension == "apk") "APK" else "ZIP"
+                                                    ImportedFile(destination!!, kind, destination!!.length(), sha256(destination!!))
+                                                } catch (error: Exception) {
+                                                    destination?.delete()
+                                                    throw error
+                                                }
+                                            }
+                                            if (imported != null) {
+                                                files.add(imported)
+                                                onStatus("Berkas unduhan berhasil dimasukkan ke pemeriksaan: ${imported.file.name}")
+                                            }
+                                        }
+                                    }
+                                }) { Text(tr("Impor untuk diperiksa", "Import for inspection")) }
+                            }
                             TextButton(onClick = {
                                 manager.remove(record.id)
                                 val saved = prefs.getStringSet("ids", emptySet()).orEmpty().toMutableSet()
