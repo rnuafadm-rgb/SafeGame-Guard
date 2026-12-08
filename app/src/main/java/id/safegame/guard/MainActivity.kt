@@ -110,7 +110,7 @@ private fun SafeGameGuardApp(context: Context) {
         mutableStateListOf<String>().apply {
             val preferences = context.getSharedPreferences("game_links", Context.MODE_PRIVATE)
             val savedLinks = preferences.getStringSet("saved_links", null)
-            val starterGames = listOf(
+            val starterGames = setOf(
                 "https://play2048.co/",
                 "https://classic.play2048.co/",
                 "https://hextris.io/",
@@ -118,12 +118,11 @@ private fun SafeGameGuardApp(context: Context) {
                 "https://games.timvandevall.com/",
                 "https://www.teamrespawn.net/arcade/"
             )
-            // Merge starter links into existing user links so app updates add games
-            // without deleting any links the user has already saved.
-            val mergedGames = (savedLinks.orEmpty() + starterGames).toSet()
-            addAll(mergedGames.sorted())
-            if (savedLinks == null || savedLinks.toSet() != mergedGames) {
-                preferences.edit().putStringSet("saved_links", mergedGames).apply()
+            // Seed starter games only on first launch. Later deletions stay deleted.
+            val initialGames = savedLinks ?: starterGames
+            addAll(initialGames.sorted())
+            if (savedLinks == null) {
+                preferences.edit().putStringSet("saved_links", initialGames).apply()
             }
         }
     }
@@ -709,7 +708,7 @@ private fun SafeGameGuardApp(context: Context) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(tr("Tentang SafeGame Guard", "About SafeGame Guard"), style = MaterialTheme.typography.titleLarge)
                             Text(tr("Edisi Android • Pengelola game dan alat pemeriksaan dasar.", "Android edition • Game manager and basic inspection tools."))
-                            Text("Versi 10.01.00", style = MaterialTheme.typography.labelLarge)
+                            Text("Versi 5.0.1", style = MaterialTheme.typography.labelLarge)
                             Text(tr("Pemeriksaan APK/ZIP bukan antivirus penuh. Pengaturan optimisasi mengatur preferensi aplikasi, bukan memaksa peningkatan FPS atau mengubah batas perangkat keras.", "APK/ZIP inspection is not a full antivirus. Optimization settings adjust app preferences; they cannot force higher FPS or change hardware limits."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
