@@ -610,10 +610,10 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
         if (packageInfo == null) {
             warn("Metadata APK tidak dapat dibaca. Berkas mungkin rusak atau bukan APK yang valid.")
         } else {
-            details += "Nama paket: \${packageInfo.packageName}"
-            details += "Versi: \${packageInfo.versionName ?: "tidak dicantumkan"}"
+            details += "Nama paket: ${packageInfo.packageName}"
+            details += "Versi: ${packageInfo.versionName ?: "tidak dicantumkan"}"
             val requested = packageInfo.requestedPermissions?.toList().orEmpty().distinct().sorted()
-            details += "Jumlah izin yang diminta: \${requested.size}"
+            details += "Jumlah izin yang diminta: ${requested.size}"
             if (requested.isEmpty()) {
                 details += "APK tidak mencantumkan izin yang diminta."
             } else {
@@ -635,12 +635,12 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanRep
                         "android.permission.SYSTEM_ALERT_WINDOW"
                     )
                 }
-                details += "Izin yang perlu ditinjau: \${notable.size}"
+                details += "Izin yang perlu ditinjau: ${notable.size}"
                 notable.take(30).forEach { details += it }
                 if (notable.isNotEmpty()) {
                     warn("APK meminta izin sensitif. Pastikan izin tersebut sesuai fungsi aplikasi sebelum memasang.")
                 }
-                if (requested.size > 30) details += "Daftar izin dipersingkat; total izin tetap \${requested.size}."
+                if (requested.size > 30) details += "Daftar izin dipersingkat; total izin tetap ${requested.size}."
             }
         }
         warn("APK tidak dijalankan atau dipasang oleh SafeGame Guard.")
