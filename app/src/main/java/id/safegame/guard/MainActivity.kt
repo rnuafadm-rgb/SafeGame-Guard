@@ -114,7 +114,7 @@ private fun SafeGameGuardApp(context: Context) {
                                     return@forEach
                                 }
                                 val dir = File(context.filesDir, "imports").apply { mkdirs() }
-                                dest = File(dir, "\${System.nanoTime()}_$name")
+                                dest = File(dir, "${System.nanoTime()}_$name")
                                 var copied = 0L
                                 val input = context.contentResolver.openInputStream(uri)
                                     ?: throw IllegalArgumentException("berkas tidak dapat dibaca")
@@ -136,7 +136,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 added += ImportedFile(dest!!, kind, dest!!.length(), sha256(dest!!))
                             } catch (e: Exception) {
                                 dest?.delete()
-                                issues += "\${uri.lastPathSegment ?: "Berkas"} gagal: \${e.message ?: "kesalahan file"}."
+                                issues += "${uri.lastPathSegment ?: "Berkas"} gagal: ${e.message ?: "kesalahan file"}."
                             }
                         }
                     }
@@ -144,11 +144,11 @@ private fun SafeGameGuardApp(context: Context) {
                 }
                 files.addAll(result.first)
                 status = buildString {
-                    if (result.first.isNotEmpty()) append("\${result.first.size} berkas berhasil diimpor.")
+                    if (result.first.isNotEmpty()) append("${result.first.size} berkas berhasil diimpor.")
                     if (result.second.isNotEmpty()) {
                         if (isNotEmpty()) append(" ")
                         append(result.second.take(4).joinToString(" "))
-                        if (result.second.size > 4) append(" Dan \${result.second.size - 4} berkas lainnya dilewati.")
+                        if (result.second.size > 4) append(" Dan ${result.second.size - 4} berkas lainnya dilewati.")
                     }
                     if (isEmpty()) append("Pilih ZIP/APK (maksimal 200 MB per berkas; maksimal 30 berkas tersimpan).")
                 }
