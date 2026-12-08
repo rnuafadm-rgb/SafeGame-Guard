@@ -689,8 +689,8 @@ private fun SafeGameGuardApp(context: Context) {
                         }
                     }
                 }
-                item { DeviceStatus(context) }
-                item { DeviceProfile(context) }
+                item { DeviceStatus(context, englishLanguage) }
+                item { DeviceProfile(context, englishLanguage) }
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -968,8 +968,9 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
 }
 
 @Composable
-private fun DeviceProfile(context: Context) {
-    val profile = remember {
+private fun DeviceProfile(context: Context, englishLanguage: Boolean) {
+    fun tr(id: String, en: String) = if (englishLanguage) en else id
+    val profile = remember(englishLanguage) {
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
         val lowRam = manager.isLowRamDevice
@@ -978,26 +979,26 @@ private fun DeviceProfile(context: Context) {
         val manufacturer = Build.MANUFACTURER.orEmpty()
         val model = Build.MODEL.orEmpty()
         val deviceTier = when {
-            lowRam || memoryClassMb <= 128 -> "Profil ringan"
-            memoryClassMb >= 256 && memory.totalMem >= 6L * 1024L * 1024L * 1024L -> "Profil performa tinggi"
-            else -> "Profil standar"
+            lowRam || memoryClassMb <= 128 -> tr("Profil ringan", "Light profile")
+            memoryClassMb >= 256 && memory.totalMem >= 6L * 1024L * 1024L * 1024L -> tr("Profil performa tinggi", "High-performance profile")
+            else -> tr("Profil standar", "Standard profile")
         }
         listOf(
-            "Perangkat: $manufacturer $model",
+            tr("Perangkat: $manufacturer $model", "Device: $manufacturer $model"),
             "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-            "Kelas perangkat: $deviceTier",
-            "RAM sistem: ${formatBytes(memory.totalMem)} • RAM tersedia: ${formatBytes(memory.availMem)}",
-            "Batas memori aplikasi standar: ${memoryClassMb} MB",
-            "Layar: ${metrics.widthPixels} × ${metrics.heightPixels} px • skala ${"%.1f".format(metrics.density)}x",
-            "Batas impor adaptif: ${formatBytes(importLimitBytes(context))} per berkas"
+            tr("Kelas perangkat: $deviceTier", "Device tier: $deviceTier"),
+            tr("RAM sistem: ${formatBytes(memory.totalMem)} • RAM tersedia: ${formatBytes(memory.availMem)}", "System RAM: ${formatBytes(memory.totalMem)} • Available RAM: ${formatBytes(memory.availMem)}"),
+            tr("Batas memori aplikasi standar: ${memoryClassMb} MB", "Standard app memory limit: ${memoryClassMb} MB"),
+            tr("Layar: ${metrics.widthPixels} × ${metrics.heightPixels} px • skala ${"%.1f".format(metrics.density)}x", "Display: ${metrics.widthPixels} × ${metrics.heightPixels} px • scale ${"%.1f".format(metrics.density)}x"),
+            tr("Batas impor adaptif: ${formatBytes(importLimitBytes(context))} per berkas", "Adaptive import limit: ${formatBytes(importLimitBytes(context))} per file")
         )
     }
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("Profil & kompatibilitas perangkat", style = MaterialTheme.typography.titleLarge)
+            Text(tr("Profil & kompatibilitas perangkat", "Device profile & compatibility"), style = MaterialTheme.typography.titleLarge)
             profile.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Text(
-                "SafeGame Guard menggunakan profil ringan pada perangkat dengan RAM terbatas dan menyesuaikan batas impor. Ini tidak meng-overclock CPU/GPU atau memaksa Android mengosongkan RAM.",
+                tr("SafeGame Guard menggunakan profil ringan pada perangkat dengan RAM terbatas dan menyesuaikan batas impor. Ini tidak meng-overclock CPU/GPU atau memaksa Android mengosongkan RAM.", "SafeGame Guard uses a light profile on devices with limited RAM and adjusts import limits. It does not overclock the CPU/GPU or force Android to clear RAM."),
                 style = MaterialTheme.typography.bodySmall
             )
             OutlinedButton(
@@ -1009,16 +1010,17 @@ private fun DeviceProfile(context: Context) {
             ) {
                 Icon(Icons.Default.DisplaySettings, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Buka pengaturan layar")
+                Text(tr("Buka pengaturan layar", "Open display settings"))
             }
         }
     }
 }
 
 @Composable
-private fun DeviceStatus(context: Context) {
+private fun DeviceStatus(context: Context, englishLanguage: Boolean) {
+    fun tr(id: String, en: String) = if (englishLanguage) en else id
     var refresh by remember { mutableIntStateOf(0) }
-    val metrics = remember(refresh) {
+    val metrics = remember(refresh, englishLanguage) {
         val stat = StatFs(context.filesDir.absolutePath)
         val total = stat.totalBytes
         val free = stat.availableBytes
@@ -1030,24 +1032,24 @@ private fun DeviceStatus(context: Context) {
         val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
         val percent = if (level >= 0 && scale > 0) level * 100 / scale else -1
         val temp = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
-        val storageLine = "Penyimpanan: " + formatBytes(total - free) + " terpakai dari " + formatBytes(total)
-        val ramLine = "RAM tersedia: " + formatBytes(info.availMem) + " dari " + formatBytes(info.totalMem)
-        val batteryLine = "Baterai: " + (if (percent >= 0) percent.toString() + "%" else "tidak tersedia") +
-            " • Suhu baterai: " + (if (temp >= 0) String.format("%.1f°C", temp / 10f) else "tidak tersedia")
+        val storageLine = tr("Penyimpanan: ", "Storage: ") + formatBytes(total - free) + tr(" terpakai dari ", " used of ") + formatBytes(total)
+        val ramLine = tr("RAM tersedia: ", "Available RAM: ") + formatBytes(info.availMem) + tr(" dari ", " of ") + formatBytes(info.totalMem)
+        val batteryLine = tr("Baterai: ", "Battery: ") + (if (percent >= 0) percent.toString() + "%" else tr("tidak tersedia", "unavailable")) +
+            " • " + tr("Suhu baterai: ", "Battery temperature: ") + (if (temp >= 0) String.format("%.1f°C", temp / 10f) else tr("tidak tersedia", "unavailable"))
         Triple(storageLine, ramLine, batteryLine)
     }
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Status perangkat", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text(tr("Status perangkat", "Device status"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 IconButton(onClick = { refresh++ }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Perbarui status")
+                    Icon(Icons.Default.Refresh, contentDescription = tr("Perbarui status", "Refresh status"))
                 }
             }
             Text(metrics.first)
             Text(metrics.second)
             Text(metrics.third)
-            Text("Data hanya untuk pemantauan. SafeGame Guard tidak dapat mendinginkan perangkat atau mengatur RAM sistem secara paksa.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Data hanya untuk pemantauan. SafeGame Guard tidak dapat mendinginkan perangkat atau mengatur RAM sistem secara paksa.", "This information is for monitoring only. SafeGame Guard cannot cool the device or forcibly manage system RAM."), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
