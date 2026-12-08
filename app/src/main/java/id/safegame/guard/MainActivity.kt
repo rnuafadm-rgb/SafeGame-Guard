@@ -584,45 +584,61 @@ private fun SafeGameGuardApp(context: Context) {
                 if (selectedTab == "Pengaturan") {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Pengaturan aplikasi", style = MaterialTheme.typography.headlineSmall)
-                        Text("Pilihan disusun berdasarkan fungsi. Perubahan disimpan otomatis.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Pengaturan", "Settings"), style = MaterialTheme.typography.headlineSmall)
+                        Text(tr("Semua pilihan dikelompokkan agar mudah ditemukan. Perubahan bahasa dan preferensi disimpan otomatis.", "Options are grouped to make them easy to find. Language and preferences are saved automatically."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 item {
                     Card {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Text(tr("Bahasa aplikasi", "App language"), style = MaterialTheme.typography.titleLarge)
+                            }
+                            Text(tr("Pilih bahasa yang nyaman digunakan. Pilihan akan tersimpan setelah aplikasi ditutup.", "Choose your preferred language. Your choice is saved when you close the app."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                                SegmentedButton(selected = !englishLanguage, onClick = {
+                                    englishLanguage = false
+                                    gameSettings.edit().putBoolean("english_language", false).apply()
+                                }, shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)) { Text("Indonesia") }
+                                SegmentedButton(selected = englishLanguage, onClick = {
+                                    englishLanguage = true
+                                    gameSettings.edit().putBoolean("english_language", true).apply()
+                                }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("English") }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Saat bermain", style = MaterialTheme.typography.titleLarge)
+                                Text(tr("Saat bermain", "While playing"), style = MaterialTheme.typography.titleLarge)
                             }
-                            Text("Atur kenyamanan saat membuka game.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(tr("Atur kenyamanan saat membuka game.", "Adjust your game session preferences."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Hemat data internet", style = MaterialTheme.typography.titleMedium)
-                                    Text("Mengutamakan cache WebView yang tersedia. Ini dapat mengurangi pemakaian jaringan saat aset sudah tersimpan, tetapi tidak menjamin FPS naik.", style = MaterialTheme.typography.bodySmall)
+                                    Text(tr("Hemat data internet", "Save mobile data"), style = MaterialTheme.typography.titleMedium)
+                                    Text(tr("Mengutamakan cache WebView yang tersedia. Ini dapat mengurangi pemakaian jaringan saat aset sudah tersimpan, tetapi tidak menjamin FPS naik.", "Uses available WebView cache to reduce network use for previously loaded assets. It does not guarantee higher FPS."), style = MaterialTheme.typography.bodySmall)
                                 }
-                                Switch(
-                                    checked = dataSaver,
-                                    onCheckedChange = {
-                                        dataSaver = it
-                                        gameSettings.edit().putBoolean("data_saver", it).apply()
-                                    }
-                                )
+                                Switch(checked = dataSaver, onCheckedChange = {
+                                    dataSaver = it
+                                    gameSettings.edit().putBoolean("data_saver", it).apply()
+                                })
                             }
                             Divider()
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Layar tetap menyala", style = MaterialTheme.typography.titleMedium)
-                                    Text("Mencegah layar mati saat sesi game. Nonaktifkan untuk menghemat baterai.", style = MaterialTheme.typography.bodySmall)
+                                    Text(tr("Layar tetap menyala", "Keep screen on"), style = MaterialTheme.typography.titleMedium)
+                                    Text(tr("Mencegah layar mati saat sesi game. Nonaktifkan untuk menghemat baterai.", "Prevents the screen from turning off during a game session. Turn off to save battery."), style = MaterialTheme.typography.bodySmall)
                                 }
-                                Switch(
-                                    checked = keepScreenOn,
-                                    onCheckedChange = {
-                                        keepScreenOn = it
-                                        gameSettings.edit().putBoolean("keep_screen_on", it).apply()
-                                    }
-                                )
+                                Switch(checked = keepScreenOn, onCheckedChange = {
+                                    keepScreenOn = it
+                                    gameSettings.edit().putBoolean("keep_screen_on", it).apply()
+                                })
                             }
                         }
                     }
@@ -633,29 +649,13 @@ private fun SafeGameGuardApp(context: Context) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Penyimpanan aplikasi", style = MaterialTheme.typography.titleLarge)
+                                Text(tr("Penyimpanan aplikasi", "App storage"), style = MaterialTheme.typography.titleLarge)
                             }
-                            Text("Bersihkan hanya cache dan file impor SafeGame Guard. Foto, dokumen pribadi, dan aplikasi lain tidak disentuh.")
-                            OutlinedButton(
-                                onClick = {
-                                    scope.launch {
-                                        busy = true
-                                        withContext(Dispatchers.IO) {
-                                            File(context.filesDir, "imports").deleteRecursively()
-                                            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
-                                        }
-                                        files.clear()
-                                        report = null
-                                        status = "Cache dan file impor SafeGame Guard sudah dibersihkan."
-                                        busy = false
-                                    }
-                                },
-                                enabled = !busy,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
+                            Text(tr("Bersihkan hanya cache dan file impor SafeGame Guard. Foto, dokumen pribadi, dan aplikasi lain tidak disentuh.", "Only SafeGame Guard cache and imported files are cleared. Photos, personal documents, and other apps are not touched."))
+                            OutlinedButton(onClick = { confirmClearStorage = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.DeleteSweep, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Bersihkan cache aplikasi")
+                                Text(tr("Bersihkan cache dan file impor", "Clear cache and imported files"))
                             }
                         }
                     }
@@ -668,25 +668,56 @@ private fun SafeGameGuardApp(context: Context) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Privasi dan izin", style = MaterialTheme.typography.titleLarge)
+                                Text(tr("Privasi dan izin", "Privacy and permissions"), style = MaterialTheme.typography.titleLarge)
                             }
-                            Text("SafeGame Guard hanya meminta akses internet untuk membuka game web. Aplikasi tidak membutuhkan akses kontak, SMS, lokasi, mikrofon, kamera, atau daftar seluruh aplikasi.")
-                            Text("Pengaturan izin Android dikelola oleh sistem. Play Store tidak memberikan izin khusus secara otomatis.")
-                            OutlinedButton(
-                                onClick = {
-                                    val settingsIntent = Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.parse("package:${context.packageName}")
-                                    )
-                                    context.startActivity(settingsIntent)
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
+                            Text(tr("SafeGame Guard hanya meminta akses internet untuk membuka game web. Aplikasi tidak membutuhkan akses kontak, SMS, lokasi, mikrofon, kamera, atau daftar seluruh aplikasi.", "SafeGame Guard only needs internet access for web games. It does not need contacts, SMS, location, microphone, camera, or full app-list access."))
+                            Text(tr("Izin Android dikelola oleh sistem. Play Store tidak memberikan izin khusus secara otomatis.", "Android permissions are managed by the system. Play Store does not grant special permissions automatically."))
+                            OutlinedButton(onClick = {
+                                val settingsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+                                if (settingsIntent.resolveActivity(context.packageManager) != null) context.startActivity(settingsIntent)
+                            }, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Settings, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Buka izin aplikasi di pengaturan HP")
+                                Text(tr("Buka izin aplikasi di pengaturan HP", "Open app permissions in Android settings"))
                             }
                         }
+                    }
+                }
+                item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(tr("Tentang SafeGame Guard", "About SafeGame Guard"), style = MaterialTheme.typography.titleLarge)
+                            Text(tr("Edisi Android • Pengelola game dan alat pemeriksaan dasar.", "Android edition • Game manager and basic inspection tools."))
+                            Text(tr("Pemeriksaan APK/ZIP bukan antivirus penuh. Pengaturan optimisasi mengatur preferensi aplikasi, bukan memaksa peningkatan FPS atau mengubah batas perangkat keras.", "APK/ZIP inspection is not a full antivirus. Optimization settings adjust app preferences; they cannot force higher FPS or change hardware limits."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                if (confirmClearStorage) {
+                    item {
+                        AlertDialog(
+                            onDismissRequest = { confirmClearStorage = false },
+                            title = { Text(tr("Bersihkan penyimpanan aplikasi?", "Clear app storage?")) },
+                            text = { Text(tr("Cache dan semua berkas ZIP/APK yang diimpor ke SafeGame Guard akan dihapus. Tautan game tersimpan tidak dihapus.", "The cache and all ZIP/APK files imported into SafeGame Guard will be deleted. Saved game links will remain.")) },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    confirmClearStorage = false
+                                    scope.launch {
+                                        busy = true
+                                        withContext(Dispatchers.IO) {
+                                            File(context.filesDir, "imports").deleteRecursively()
+                                            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                                        }
+                                        files.clear()
+                                        report = null
+                                        status = tr("Cache dan file impor SafeGame Guard sudah dibersihkan.", "SafeGame Guard cache and imported files have been cleared.")
+                                        busy = false
+                                    }
+                                }) { Text(tr("Hapus", "Clear")) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { confirmClearStorage = false }) { Text(tr("Batal", "Cancel")) }
+                            }
+                        )
                     }
                 }
                 }
