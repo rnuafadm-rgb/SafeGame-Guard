@@ -417,6 +417,7 @@ private fun SafeGameGuardApp(context: Context) {
                         }
                     }
                 }
+                }
                 if (selectedTab == "Keamanan") {
                 item {
                     Card {
