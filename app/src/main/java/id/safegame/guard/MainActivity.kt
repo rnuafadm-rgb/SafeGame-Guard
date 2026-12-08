@@ -547,7 +547,7 @@ private fun inspect(item: ImportedFile): ScanReport {
                     count++
                     val path = entry.name.replace('\\\\', '/')
                     val normalized = path.trimStart('/')
-                    if (path.startsWith("/") || path.split('/').any { it == ".." } || path.contains('\u0000')) {
+                    if (path.startsWith("/") || path.split('/').any { it == ".." } || path.any { it.code == 0 }) {
                         warn("Nama entri mengandung jalur tidak aman: ${entry.name.take(100)}")
                     }
                     if (!seenPaths.add(normalized)) {
