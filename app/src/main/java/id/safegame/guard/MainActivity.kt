@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.BatteryManager
 import android.os.Build
@@ -398,7 +399,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 IconButton(onClick = {
                                     scope.launch {
                                         busy = true
-                                        report = withContext(Dispatchers.IO) { inspect(item) }
+                                        report = withContext(Dispatchers.IO) { inspect(item, context.packageManager) }
                                         busy = false
                                     }
                                 }, enabled = !busy) { Icon(Icons.Default.Security, contentDescription = "Periksa") }
@@ -523,7 +524,7 @@ private fun DeviceStatus(context: Context) {
         }
     }
 }
-private fun inspect(item: ImportedFile): ScanReport {
+private fun inspect(item: ImportedFile, packageManager: PackageManager): ScanReport {
     val details = mutableListOf("Jenis berkas: ${item.kind}", "Ukuran: ${formatBytes(item.size)}", "SHA-256: ${item.sha256}")
     val warnings = mutableListOf<String>()
     fun warn(message: String) {
@@ -592,9 +593,58 @@ private fun inspect(item: ImportedFile): ScanReport {
             warn("Struktur ZIP tidak dapat dibaca atau arsip rusak.")
         }
     } else if (item.kind == "APK") {
-        details += "Berkas APK terdeteksi. Pemeriksaan ini belum memvalidasi tanda tangan, kode, atau perilaku aplikasi."
+        details += "Berkas APK terdeteksi. Pemeriksaan ini membaca metadata paket dan izin yang diminta; bukan analisis kode atau perilaku."
+        val packageInfo = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageArchiveInfo(
+                    item.file.absolutePath,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageArchiveInfo(item.file.absolutePath, PackageManager.GET_PERMISSIONS)
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (packageInfo == null) {
+            warn("Metadata APK tidak dapat dibaca. Berkas mungkin rusak atau bukan APK yang valid.")
+        } else {
+            details += "Nama paket: \${packageInfo.packageName}"
+            details += "Versi: \${packageInfo.versionName ?: "tidak dicantumkan"}"
+            val requested = packageInfo.requestedPermissions?.toList().orEmpty().distinct().sorted()
+            details += "Jumlah izin yang diminta: \${requested.size}"
+            if (requested.isEmpty()) {
+                details += "APK tidak mencantumkan izin yang diminta."
+            } else {
+                val notable = requested.filter { permission ->
+                    permission in setOf(
+                        "android.permission.READ_SMS",
+                        "android.permission.SEND_SMS",
+                        "android.permission.RECEIVE_SMS",
+                        "android.permission.READ_CONTACTS",
+                        "android.permission.WRITE_CONTACTS",
+                        "android.permission.READ_CALL_LOG",
+                        "android.permission.RECORD_AUDIO",
+                        "android.permission.CAMERA",
+                        "android.permission.ACCESS_FINE_LOCATION",
+                        "android.permission.ACCESS_BACKGROUND_LOCATION",
+                        "android.permission.READ_PHONE_STATE",
+                        "android.permission.QUERY_ALL_PACKAGES",
+                        "android.permission.REQUEST_INSTALL_PACKAGES",
+                        "android.permission.SYSTEM_ALERT_WINDOW"
+                    )
+                }
+                details += "Izin yang perlu ditinjau: \${notable.size}"
+                notable.take(30).forEach { details += it }
+                if (notable.isNotEmpty()) {
+                    warn("APK meminta izin sensitif. Pastikan izin tersebut sesuai fungsi aplikasi sebelum memasang.")
+                }
+                if (requested.size > 30) details += "Daftar izin dipersingkat; total izin tetap \${requested.size}."
+            }
+        }
         warn("APK tidak dijalankan atau dipasang oleh SafeGame Guard.")
-        warn("Periksa sumber unduhan dan hasil pemindaian tepercaya sebelum memasang APK.")
+        warn("Pemeriksaan ini tidak memverifikasi tanda tangan, isi kode, atau perilaku saat aplikasi berjalan.")
     } else {
         warn("Ekstensi bukan ZIP atau APK; pemeriksaan struktur terbatas.")
     }
