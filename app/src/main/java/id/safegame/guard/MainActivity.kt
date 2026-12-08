@@ -554,7 +554,7 @@ private fun SafeGameGuardApp(context: Context) {
                                 Text(Uri.parse(gameUrl).host ?: "Game", style = MaterialTheme.typography.titleMedium)
                                 Text(gameUrl, style = MaterialTheme.typography.bodySmall, maxLines = 2)
                                 val gameProfile = profileFor(gameUrl)
-                                Text(tr("Profil: ${gameProfile.genre} • ${gameProfile.orientation} • ${gameProfile.performance}", "Profile: ${gameProfile.genre} • ${gameProfile.orientation} • ${gameProfile.performance}"), style = MaterialTheme.typography.labelSmall)
+                                Text(tr("Profil: ${gameProfile.genre} • ${gameProfile.orientation} • ${gameProfile.performance} • ukuran: ${if (gameProfile.sizeMb.isBlank()) "belum diketahui" else gameProfile.sizeMb + " MB"}", "Profile: ${gameProfile.genre} • ${gameProfile.orientation} • ${gameProfile.performance} • size: ${if (gameProfile.sizeMb.isBlank()) "unknown" else gameProfile.sizeMb + " MB"}"), style = MaterialTheme.typography.labelSmall)
                                 TextButton(onClick = {
                                     val savedProfile = profileFor(gameUrl)
                                     profileTargetUrl = gameUrl
