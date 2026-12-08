@@ -101,6 +101,9 @@ private fun SafeGameGuardApp(context: Context) {
             .edit().putStringSet("bundles", encoded).apply()
     }
     val gameSettings = remember { context.getSharedPreferences("game_settings", Context.MODE_PRIVATE) }
+    var englishLanguage by remember { mutableStateOf(gameSettings.getBoolean("english_language", false)) }
+    var confirmClearStorage by remember { mutableStateOf(false) }
+    fun tr(indonesian: String, english: String): String = if (englishLanguage) english else indonesian
     var dataSaver by remember { mutableStateOf(gameSettings.getBoolean("data_saver", false)) }
     var keepScreenOn by remember { mutableStateOf(gameSettings.getBoolean("keep_screen_on", true)) }
     val gameLinks = remember {
@@ -238,7 +241,7 @@ private fun SafeGameGuardApp(context: Context) {
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text("SafeGame Guard", style = MaterialTheme.typography.titleLarge)
-                        Text("Game, berkas, dan kondisi perangkat", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Game, berkas, dan kondisi perangkat", "Games, files, and device status"), style = MaterialTheme.typography.bodySmall)
                     }
                 },
                 actions = {
@@ -256,11 +259,17 @@ private fun SafeGameGuardApp(context: Context) {
                         "Pengaturan" -> Icons.Default.Settings
                         else -> Icons.Default.PhoneAndroid
                     }
+                    val label = when (tab) {
+                        "Beranda" -> tr("Beranda", "Home")
+                        "Game" -> tr("Game", "Games")
+                        "Keamanan" -> tr("Keamanan", "Safety")
+                        else -> tr("Pengaturan", "Settings")
+                    }
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
-                        icon = { Icon(icon, contentDescription = tab) },
-                        label = { Text(tab) }
+                        icon = { Icon(icon, contentDescription = label) },
+                        label = { Text(label, maxLines = 1) }
                     )
                 }
             }
