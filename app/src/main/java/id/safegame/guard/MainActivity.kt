@@ -526,37 +526,77 @@ private fun DeviceStatus(context: Context) {
 private fun inspect(item: ImportedFile): ScanReport {
     val details = mutableListOf("Jenis berkas: ${item.kind}", "Ukuran: ${formatBytes(item.size)}", "SHA-256: ${item.sha256}")
     val warnings = mutableListOf<String>()
+    fun warn(message: String) {
+        if (warnings.size < 50) warnings += message
+    }
+
     if (item.kind == "ZIP") {
+        val maxEntries = 5000
+        val maxEntryBytes = 100L * 1024L * 1024L
+        val maxExpandedBytes = 512L * 1024L * 1024L
+        val maxCompressionRatio = 100L
         try {
             ZipFile(item.file).use { zip ->
                 val entries = zip.entries()
+                val seenPaths = HashSet<String>()
                 var count = 0
+                var expandedBytes = 0L
+                var stoppedByLimit = false
                 while (entries.hasMoreElements()) {
                     val entry = entries.nextElement()
                     count++
-                    val path = entry.name.replace('\\', '/')
-                    if (path.startsWith("/") || path.split('/').any { it == ".." }) {
-                        warnings += "Nama entri mengandung jalur tidak aman: ${entry.name.take(100)}"
+                    val path = entry.name.replace('\\\\', '/')
+                    val normalized = path.trimStart('/')
+                    if (path.startsWith("/") || path.split('/').any { it == ".." } || path.contains('\u0000')) {
+                        warn("Nama entri mengandung jalur tidak aman: ${entry.name.take(100)}")
+                    }
+                    if (!seenPaths.add(normalized)) {
+                        warn("Nama entri duplikat ditemukan: ${entry.name.take(100)}")
                     }
                     val ext = path.substringAfterLast('.', "").lowercase()
                     if (ext in setOf("apk", "dex", "jar", "exe", "bat", "cmd", "ps1", "sh")) {
-                        warnings += "Entri dapat dieksekusi atau dipasang: ${entry.name.take(100)}"
+                        warn("Entri dapat dieksekusi atau dipasang: ${entry.name.take(100)}")
                     }
-                    if (count >= 5000) {
-                        warnings += "Jumlah entri sangat banyak; pemeriksaan dihentikan pada 5.000 entri."
+                    if (entry.size >= 0L) {
+                        if (entry.size > maxEntryBytes) {
+                            warn("Satu entri melebihi batas pemeriksaan 100 MB.")
+                            stoppedByLimit = true
+                            break
+                        }
+                        if (entry.size > maxExpandedBytes - expandedBytes) {
+                            warn("Ukuran total hasil ekstraksi terindikasi melebihi batas 512 MB.")
+                            stoppedByLimit = true
+                            break
+                        }
+                        expandedBytes += entry.size
+                    }
+                    if (entry.size > 0L && entry.compressedSize >= 0L) {
+                        val ratio = if (entry.compressedSize == 0L) Long.MAX_VALUE
+                            else entry.size / entry.compressedSize.coerceAtLeast(1L)
+                        if (ratio > maxCompressionRatio) {
+                            warn("Rasio kompresi entri sangat tinggi; kemungkinan arsip perlu ditinjau.")
+                        }
+                    }
+                    if (count >= maxEntries && entries.hasMoreElements()) {
+                        warn("Jumlah entri melebihi batas pemeriksaan 5.000.")
+                        stoppedByLimit = true
                         break
                     }
                 }
                 details += "Jumlah entri yang diperiksa: $count"
+                details += "Perkiraan ukuran data tak terkompresi: ${formatBytes(expandedBytes)}"
+                if (stoppedByLimit) details += "Pemeriksaan dihentikan saat batas keamanan tercapai."
+                if (warnings.size >= 50) details += "Daftar peringatan dibatasi agar aplikasi tetap responsif."
             }
         } catch (_: Exception) {
-            warnings += "Struktur ZIP tidak dapat dibaca atau arsip rusak."
+            warn("Struktur ZIP tidak dapat dibaca atau arsip rusak.")
         }
     } else if (item.kind == "APK") {
-        details += "Berkas APK terdeteksi. Pemeriksaan dasar belum memvalidasi sertifikat atau perilaku aplikasi."
-        warnings += "APK tidak dijalankan atau dipasang oleh SafeGame Guard."
+        details += "Berkas APK terdeteksi. Pemeriksaan ini belum memvalidasi tanda tangan, kode, atau perilaku aplikasi."
+        warn("APK tidak dijalankan atau dipasang oleh SafeGame Guard.")
+        warn("Periksa sumber unduhan dan hasil pemindaian tepercaya sebelum memasang APK.")
     } else {
-        warnings += "Ekstensi bukan ZIP atau APK; pemeriksaan struktur terbatas."
+        warn("Ekstensi bukan ZIP atau APK; pemeriksaan struktur terbatas.")
     }
     return ScanReport("Hasil pemeriksaan: ${item.file.name}", details, warnings.distinct())
 }
