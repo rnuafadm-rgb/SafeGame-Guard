@@ -152,7 +152,7 @@ class GameActivity : ComponentActivity() {
         val uri = runCatching { Uri.parse(url ?: "") }.getOrNull()
         if (isLocalGame) {
             val gamesRoot = File(filesDir, "games").canonicalFile
-            val cleanPath = localGamePath!!.replace('\\\\', '/')
+            val cleanPath = localGamePath!!.replace('\\', '/')
             val localIndex = File(gamesRoot, cleanPath).canonicalFile
             if (cleanPath.startsWith("/") || cleanPath.split('/').any { it.isBlank() || it == "." || it == ".." } ||
                 !localIndex.path.startsWith(gamesRoot.path + File.separator) ||
