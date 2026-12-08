@@ -77,11 +77,17 @@ private fun SafeGameGuardApp(context: Context) {
             val starterGames = listOf(
                 "https://play2048.co/",
                 "https://classic.play2048.co/",
-                "https://hextris.io/"
+                "https://hextris.io/",
+                "https://play.tetris.com/games/",
+                "https://games.timvandevall.com/",
+                "https://www.teamrespawn.net/arcade/"
             )
-            addAll((savedLinks ?: starterGames.toSet()).toList().sorted())
-            if (savedLinks == null) {
-                preferences.edit().putStringSet("saved_links", starterGames.toSet()).apply()
+            // Merge starter links into existing user links so app updates add games
+            // without deleting any links the user has already saved.
+            val mergedGames = (savedLinks.orEmpty() + starterGames).toSet()
+            addAll(mergedGames.sorted())
+            if (savedLinks == null || savedLinks.toSet() != mergedGames) {
+                preferences.edit().putStringSet("saved_links", mergedGames).apply()
             }
         }
     }
