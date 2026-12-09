@@ -43,10 +43,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] &&
-             [ -n "$KEYSTORE_PASSWORD" ] &&
-             [ -n "$KEY_ALIAS" ] &&
-             [ -n "$KEY_PASSWORD" ]; then
+          present=0
+          for value in "$KEYSTORE_BASE64" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD"; do
+            if [ -n "$value" ]; then present=$((present + 1)); fi
+          done
+          if [ "$present" -ne 0 ] && [ "$present" -ne 4 ]; then
+            echo "::error::Release signing secrets are incomplete. Configure all four ANDROID_KEYSTORE_* secrets together; do not create a new keystore for an existing release identity."
+            exit 1
+          fi
+          if [ "$present" -eq 4 ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/safegame-release.jks"
             test -s "$RUNNER_TEMP/safegame-release.jks"
             keytool -list -keystore "$RUNNER_TEMP/safegame-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
@@ -54,7 +59,7 @@ jobs:
             echo "Release signing keystore and alias validated." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Persistent release signing is NOT configured. Only a debug APK will be produced." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Persistent release signing is not configured. Only a debug APK will be published; it cannot be used as a signed update to a differently signed installation." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
