@@ -7,6 +7,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebChromeClient
@@ -168,6 +171,9 @@ class GameActivity : ComponentActivity() {
         val view = WebView(this)
         gameWebView = view
         view.setBackgroundColor(Color.WHITE)
+        view.isFocusable = true
+        view.isFocusableInTouchMode = true
+        view.requestFocus()
         view.isVerticalScrollBarEnabled = true
         view.overScrollMode = View.OVER_SCROLL_NEVER
         view.settings.apply {
@@ -286,6 +292,22 @@ class GameActivity : ComponentActivity() {
         // Genre is retained as per-game metadata; page controls remain owned by the game website.
         view.contentDescription = "Game session profile: $gameGenre; suggested controls: $controlProfile; responsive viewport enabled"
         view.loadUrl(uri.toString())
+    }
+
+    // Forward physical keyboard, D-pad, gamepad buttons and joystick axes to the
+    // WebView. Actual support still depends on Android System WebView and the game.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val isGameInput = event.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
+            event.isFromSource(InputDevice.SOURCE_DPAD)
+        if (isGameInput && gameWebView?.dispatchKeyEvent(event) == true) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        val isGameInput = event.isFromSource(InputDevice.SOURCE_JOYSTICK) ||
+            event.isFromSource(InputDevice.SOURCE_GAMEPAD)
+        if (isGameInput && gameWebView?.dispatchGenericMotionEvent(event) == true) return true
+        return super.dispatchGenericMotionEvent(event)
     }
 
     override fun onPause() {
