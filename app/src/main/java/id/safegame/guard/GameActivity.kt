@@ -1,5 +1,7 @@
 package id.safegame.guard
 
+import android.annotation.SuppressLint
+
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -320,6 +322,7 @@ class GameActivity : ComponentActivity() {
         else -> null
     }
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val isGameInput = event.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
             event.isFromSource(InputDevice.SOURCE_DPAD)
