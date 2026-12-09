@@ -11,7 +11,6 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.InputDevice
 import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -303,7 +302,7 @@ class GameActivity : ComponentActivity() {
         val quoted = org.json.JSONObject.quote(key)
         val type = if (pressed) "keydown" else "keyup"
         view.evaluateJavascript(
-            "(function(){var k=$quoted;var c=k==='ArrowUp'?'ArrowUp':k==='ArrowDown'?'ArrowDown':k==='ArrowLeft'?'ArrowLeft':k==='ArrowRight'?'ArrowRight':k===' '?'Space':k==='Enter'?'Enter':k==='Escape'?'Escape':k.toUpperCase();var e=new KeyboardEvent('$type',{key:k,code:c,bubbles:true,cancelable:true});document.activeElement&&document.activeElement.dispatchEvent(e);document.dispatchEvent(e);})();",
+            "(function(){var k=$quoted;var c=k==='ArrowUp'?'ArrowUp':k==='ArrowDown'?'ArrowDown':k==='ArrowLeft'?'ArrowLeft':k==='ArrowRight'?'ArrowRight':k===' '?'Space':k==='Enter'?'Enter':k==='Escape'?'Escape':k.toUpperCase();var e=new KeyboardEvent('$type',{key:k,code:c,bubbles:true,cancelable:true});(document.activeElement||document).dispatchEvent(e);})();",
             null
         )
     }
