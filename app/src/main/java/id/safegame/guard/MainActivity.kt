@@ -247,7 +247,7 @@ private fun SafeGameGuardApp(context: Context) {
 
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = Color(0xFF176B87),
+            primary = Color(0xFF009FC7),
             onPrimary = Color.White,
             primaryContainer = Color(0xFFD5F5FF),
             onPrimaryContainer = Color(0xFF073746),
@@ -256,7 +256,7 @@ private fun SafeGameGuardApp(context: Context) {
             secondaryContainer = Color(0xFFEAE5FF),
             onSecondaryContainer = Color(0xFF25185E),
             tertiary = Color(0xFF008A72),
-            background = Color(0xFFF1F8FA),
+            background = Color(0xFFF0FAFC),
             surface = Color(0xFFFFFFFF),
             surfaceVariant = Color(0xFFE3F0F3),
             outline = Color(0xFFBED3DA)
@@ -1013,7 +1013,7 @@ private fun SafeGameGuardApp(context: Context) {
                     Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = profileControls == option, onClick = { profileControls = option }); Text(when(option) { "Touch" -> tr("Sentuh", "Touch"); "Choice/Dialog" -> tr("Pilihan dialog", "Choice/dialog"); "Virtual Joystick" -> tr("Joystick virtual", "Virtual joystick"); "Point-and-Click" -> tr("Tunjuk dan klik", "Point-and-click"); "Strategy Panels" -> tr("Panel strategi", "Strategy panels"); else -> tr("Otomatis", "Auto") }) }
                 }
                 OutlinedTextField(value = profileSizeMb, onValueChange = { profileSizeMb = it.filter { ch -> ch.isDigit() || ch == '.' }.take(8) }, label = { Text(tr("Perkiraan ukuran game (MB, opsional)", "Estimated game size (MB, optional)")) }, supportingText = { Text(tr("Ukuran total tidak selalu bisa diketahui dari tautan web.", "Total size cannot always be determined from a web link.",)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                Text(tr("Genre memberi label profil; tombol dan menu bawaan situs tidak dapat diubah otomatis oleh WebView.", "Genre labels the profile; built-in site controls cannot be changed automatically by WebView."), style = MaterialTheme.typography.bodySmall)
+                Text(tr("Genre memberi label profil; tombol dan menu bawaan situs tidak dapat diubah otomatis oleh WebView. Tombol gamepad/joystick fisik diteruskan jika Android WebView dan game mendukungnya.", "Genre labels the profile; built-in site controls cannot be changed automatically by WebView. Physical gamepad/joystick events are forwarded when Android WebView and the game support them."), style = MaterialTheme.typography.bodySmall)
             }
         }, confirmButton = { TextButton(onClick = {
             val key = targetUrl.hashCode().toString()
@@ -1235,7 +1235,8 @@ private fun DeviceProfile(context: Context, englishLanguage: Boolean) {
             tr("Kelas perangkat: $deviceTier", "Device tier: $deviceTier"),
             tr("RAM sistem: ${formatBytes(memory.totalMem)} • RAM tersedia: ${formatBytes(memory.availMem)}", "System RAM: ${formatBytes(memory.totalMem)} • Available RAM: ${formatBytes(memory.availMem)}"),
             tr("Batas memori aplikasi standar: ${memoryClassMb} MB", "Standard app memory limit: ${memoryClassMb} MB"),
-            tr("Layar: ${metrics.widthPixels} × ${metrics.heightPixels} px • skala ${"%.1f".format(metrics.density)}x", "Display: ${metrics.widthPixels} × ${metrics.heightPixels} px • scale ${"%.1f".format(metrics.density)}x"),
+            tr("Layar: ${metrics.widthPixels} × ${metrics.heightPixels} px • rasio ${"%.2f".format(metrics.widthPixels.toFloat() / metrics.heightPixels.coerceAtLeast(1))}:1 • skala ${"%.1f".format(metrics.density)}x", "Display: ${metrics.widthPixels} × ${metrics.heightPixels} px • aspect ${"%.2f".format(metrics.widthPixels.toFloat() / metrics.heightPixels.coerceAtLeast(1))}:1 • scale ${"%.1f".format(metrics.density)}x"),
+            tr("CPU: ${Runtime.getRuntime().availableProcessors()} core terdeteksi • ABI: ${Build.SUPPORTED_ABIS.joinToString()}", "CPU: ${Runtime.getRuntime().availableProcessors()} cores reported • ABI: ${Build.SUPPORTED_ABIS.joinToString()}"),
             tr("Batas impor adaptif: ${formatBytes(importLimitBytes(context))} per berkas", "Adaptive import limit: ${formatBytes(importLimitBytes(context))} per file")
         )
     }
