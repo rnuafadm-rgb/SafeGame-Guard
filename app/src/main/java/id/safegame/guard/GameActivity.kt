@@ -11,6 +11,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.InputDevice
 import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -30,6 +31,7 @@ class GameActivity : ComponentActivity() {
     private var gameWebView: WebView? = null
     private var keepScreenAwake: Boolean = true
     private var pageHasError = false
+    private val activeJoystickKeys = mutableSetOf<String>()
     private lateinit var root: FrameLayout
     private lateinit var loadingPanel: LinearLayout
     private lateinit var errorPanel: LinearLayout
@@ -294,11 +296,42 @@ class GameActivity : ComponentActivity() {
         view.loadUrl(uri.toString())
     }
 
-    // Forward physical keyboard, D-pad, gamepad buttons and joystick axes to the
-    // WebView. Actual support still depends on Android System WebView and the game.
+    // Optional per-game keyboard mapping for physical controllers. This sends
+    // ordinary DOM key events; the target website still decides whether to handle them.
+    private fun dispatchMappedWebKey(key: String, pressed: Boolean) {
+        val view = gameWebView ?: return
+        val quoted = org.json.JSONObject.quote(key)
+        val type = if (pressed) "keydown" else "keyup"
+        view.evaluateJavascript(
+            "(function(){var k=$quoted;var c=k==='ArrowUp'?'ArrowUp':k==='ArrowDown'?'ArrowDown':k==='ArrowLeft'?'ArrowLeft':k==='ArrowRight'?'ArrowRight':k===' '?'Space':k==='Enter'?'Enter':k==='Escape'?'Escape':k.toUpperCase();var e=new KeyboardEvent('$type',{key:k,code:c,bubbles:true,cancelable:true});document.activeElement&&document.activeElement.dispatchEvent(e);document.dispatchEvent(e);})();",
+            null
+        )
+    }
+
+    private fun mappedKeyFor(event: KeyEvent): String? = when (event.keyCode) {
+        KeyEvent.KEYCODE_DPAD_UP -> "ArrowUp"
+        KeyEvent.KEYCODE_DPAD_DOWN -> "ArrowDown"
+        KeyEvent.KEYCODE_DPAD_LEFT -> "ArrowLeft"
+        KeyEvent.KEYCODE_DPAD_RIGHT -> "ArrowRight"
+        KeyEvent.KEYCODE_BUTTON_A -> "z"
+        KeyEvent.KEYCODE_BUTTON_B -> "x"
+        KeyEvent.KEYCODE_BUTTON_X -> " "
+        KeyEvent.KEYCODE_BUTTON_Y -> "Enter"
+        KeyEvent.KEYCODE_BUTTON_START -> "Escape"
+        else -> null
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val isGameInput = event.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
             event.isFromSource(InputDevice.SOURCE_DPAD)
+        val controls = intent.getStringExtra(EXTRA_CONTROLS) ?: "Auto"
+        if (isGameInput && controls == "Gamepad Keyboard Map") {
+            val key = mappedKeyFor(event)
+            if (key != null) {
+                dispatchMappedWebKey(key, event.action == KeyEvent.ACTION_DOWN)
+                return true
+            }
+        }
         if (isGameInput && gameWebView?.dispatchKeyEvent(event) == true) return true
         return super.dispatchKeyEvent(event)
     }
@@ -306,6 +339,21 @@ class GameActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         val isGameInput = event.isFromSource(InputDevice.SOURCE_JOYSTICK) ||
             event.isFromSource(InputDevice.SOURCE_GAMEPAD)
+        val controls = intent.getStringExtra(EXTRA_CONTROLS) ?: "Auto"
+        if (isGameInput && controls == "Gamepad Keyboard Map") {
+            val x = event.getAxisValue(MotionEvent.AXIS_X)
+            val y = event.getAxisValue(MotionEvent.AXIS_Y)
+            val next = mutableSetOf<String>()
+            if (x < -0.5f) next.add("ArrowLeft")
+            if (x > 0.5f) next.add("ArrowRight")
+            if (y < -0.5f) next.add("ArrowUp")
+            if (y > 0.5f) next.add("ArrowDown")
+            (activeJoystickKeys - next).forEach { dispatchMappedWebKey(it, false) }
+            (next - activeJoystickKeys).forEach { dispatchMappedWebKey(it, true) }
+            activeJoystickKeys.clear()
+            activeJoystickKeys.addAll(next)
+            return true
+        }
         if (isGameInput && gameWebView?.dispatchGenericMotionEvent(event) == true) return true
         return super.dispatchGenericMotionEvent(event)
     }
