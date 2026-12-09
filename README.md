@@ -1,6 +1,6 @@
 # SafeGame Guard
 
-SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.4.0 (Android 13 compatibility target)**.
+SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.0 (Android 13 compatibility target)**.
 
 ## Official download portal
 
@@ -50,7 +50,7 @@ The workflow is prepared to use one persistent Android keystore. The repository 
 
 Never commit the keystore or put passwords in source code, issues, or chat. Keep an offline backup of the keystore and its passwords. If the keystore is lost, Android will not accept a future update signed with a different key as an in-place update. The workflow validates the keystore and alias before building the release APK. If the secrets are missing, it intentionally publishes only a debug preview; a successful debug build does **not** mean release signing is configured.
 
-For downloading a public preview APK, use the **Releases** page and tap the `.apk` asset itself. Do not use the Actions artifact API ZIP endpoint as a public download URL: it can return HTTP 401 because it requires an authenticated GitHub session. The project portal now falls back to a direct public Release asset if the GitHub Releases API cannot be reached. The fallback points to a specific preview and is refreshed when a new preview is published.
+For downloading a public preview APK, use the **Releases** page and tap the `.apk` asset itself. Do not use the Actions artifact API ZIP endpoint as a public download URL: it can return HTTP 401 because it requires an authenticated GitHub session. The project portal now falls back to a direct public Release asset if the GitHub Releases API cannot be reached. The fallback points to a specific preview and is refreshed when a new preview is published. Version 20.5.0 adds an optional per-game gamepad-to-keyboard mapping (D-pad arrows, A=Z, B=X, X=Space, Y=Enter, Start=Escape) and reports the device's declared OpenGL ES capability, not the physical GPU model.
 
 ## Build
 Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v10.00.00` creates a GitHub Preview release with the APK and checksum. Build verification runs unit tests, Android lint, and APK signature verification.
