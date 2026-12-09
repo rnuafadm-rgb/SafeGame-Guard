@@ -1,10 +1,13 @@
 # Changelog
 
-## 10.00.00 — 8 December 2026
+## 20.4.0 — 9 December 2026
 
 This is a major version milestone for the Android 13-focused preview.
 
 ### Included capabilities
+- Improved public APK download fallback in the project portal; direct GitHub Release assets are used instead of authenticated Actions artifact endpoints.
+- Added explicit gamepad/joystick event forwarding to the active WebView where Android WebView and the game site support those input events.
+- Clarified per-game adaptation limits and release-signing setup; no claim of system-wide FPS optimization.
 - Manage HTTPS web-game links and launch compatible games in Android WebView.
 - Scan visible launcher apps and hand off to their Play Store listing when available.
 - Import APK and ZIP files through Android's document picker with per-file size limits.
