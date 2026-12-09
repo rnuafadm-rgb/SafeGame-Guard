@@ -1,5 +1,17 @@
 # Changelog
 
+## 20.5.0 — 9 December 2026
+
+### Added
+- Optional per-game physical controller mapping to DOM keyboard events for supported WebView games.
+- Device profile reports declared OpenGL ES version capability, explicitly not the GPU model.
+- Controller mapping can be selected in each saved game adaptation profile.
+
+### Limitations
+- Websites must handle keyboard events; controller mapping is not universal and cannot inject controls into every game.
+- OpenGL ES version is a capability report, not a GPU benchmark or model identification.
+- Physical device compatibility still requires on-device testing.
+
 ## 20.4.0 — 9 December 2026
 
 This is a major version milestone for the Android 13-focused preview.
