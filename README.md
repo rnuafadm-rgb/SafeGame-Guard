@@ -1,6 +1,6 @@
 # SafeGame Guard
 
-SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.0 (Android 13 compatibility target)**.
+SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.3 (Android 13 compatibility target)**.
 
 ## Official download portal
 
@@ -54,3 +54,10 @@ For downloading a public preview APK, use the **Releases** page and tap the `.ap
 
 ## Build
 Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v10.00.00` creates a GitHub Preview release with the APK and checksum. Build verification runs unit tests, Android lint, and APK signature verification.
+
+
+## 20.5.3 profile update
+- The top-bar profile button opens a dedicated Profile page; account management is no longer duplicated in Settings.
+- After local account creation, the creation form closes and the account remains stored locally across app restarts.
+- Profile editing is available from the Profile page and supports changing display name, username, and password after verifying the current password.
+- Passwords remain stored as salted hashes in app-private preferences. There is no email-based password recovery for local accounts.
