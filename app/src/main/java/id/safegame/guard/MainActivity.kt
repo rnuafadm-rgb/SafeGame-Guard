@@ -294,13 +294,7 @@ private fun SafeGameGuardApp(context: Context) {
                 },
                 actions = {
                     IconButton(onClick = {
-                        accountNameInput = accountName
-                        accountUsernameInput = accountUsername
-                        accountPasswordInput = ""
-                        accountCurrentPasswordInput = ""
-                        accountNewPasswordInput = ""
-                        accountMessage = ""
-                        showAccountDialog = true
+                        selectedTab = if (selectedTab == "Profil") "Beranda" else "Profil"
                     }) {
                         Icon(Icons.Default.AccountCircle, contentDescription = tr("Profil akun", "Account profile"), tint = MaterialTheme.colorScheme.primary)
                     }
@@ -320,6 +314,7 @@ private fun SafeGameGuardApp(context: Context) {
                                     } else {
                                         Text(tr("Profil ini tersimpan di perangkat. Kamu tidak perlu masuk ulang setiap membuka aplikasi.", "This profile is stored on this device. You do not need to sign in again whenever you open the app."), style = MaterialTheme.typography.bodySmall)
                                         OutlinedTextField(value = accountNameInput, onValueChange = { accountNameInput = it.take(40) }, label = { Text(tr("Nama tampilan", "Display name")) }, singleLine = true)
+                                        OutlinedTextField(value = accountUsernameInput, onValueChange = { accountUsernameInput = it.filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) }, label = { Text(tr("Nama pengguna", "Username")) }, supportingText = { Text(tr("3–20 huruf, angka, atau garis bawah.", "3–20 letters, numbers, or underscores.")) }, singleLine = true)
                                         OutlinedTextField(value = accountCurrentPasswordInput, onValueChange = { accountCurrentPasswordInput = it.take(128) }, label = { Text(tr("Sandi saat ini", "Current password")) }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                                         OutlinedTextField(value = accountNewPasswordInput, onValueChange = { accountNewPasswordInput = it.take(128) }, label = { Text(tr("Sandi baru (kosongkan jika tidak diubah)", "New password (leave blank to keep current)")) }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                                     }
@@ -349,15 +344,20 @@ private fun SafeGameGuardApp(context: Context) {
                                             showAccountDialog = false
                                         }
                                     } else {
+                                        val cleanUsername = accountUsernameInput.trim()
                                         val savedSalt = localAccountPrefs.getString("password_salt", null)
                                         val savedHash = localAccountPrefs.getString("password_hash", null)
                                         val salt = runCatching { Base64.decode(savedSalt, Base64.NO_WRAP) }.getOrNull()
-                                        if (accountCurrentPasswordInput.isBlank() || salt == null || savedHash.isNullOrBlank() || hashLocalPassword(accountCurrentPasswordInput, salt) != savedHash) {
+                                        if (cleanUsername.length !in 3..20) {
+                                            accountMessage = tr("Nama pengguna harus 3–20 karakter.", "Username must be 3–20 characters.")
+                                        } else if (accountCurrentPasswordInput.isBlank() || salt == null || savedHash.isNullOrBlank() || hashLocalPassword(accountCurrentPasswordInput, salt) != savedHash) {
                                             accountMessage = tr("Sandi saat ini tidak benar.", "Current password is incorrect.")
                                         } else if (accountNewPasswordInput.isNotBlank() && accountNewPasswordInput.length < 8) {
                                             accountMessage = tr("Sandi baru minimal 8 karakter.", "New password must be at least 8 characters.")
                                         } else {
-                                            val editor = localAccountPrefs.edit().putString("display_name", cleanName)
+                                            val editor = localAccountPrefs.edit()
+                                                .putString("display_name", cleanName)
+                                                .putString("username", cleanUsername)
                                             if (accountNewPasswordInput.isNotBlank()) {
                                                 val newSalt = ByteArray(16).also { SecureRandom().nextBytes(it) }
                                                 editor.putString("password_salt", Base64.encodeToString(newSalt, Base64.NO_WRAP))
@@ -365,7 +365,9 @@ private fun SafeGameGuardApp(context: Context) {
                                             }
                                             editor.apply()
                                             accountName = cleanName
+                                            accountUsername = cleanUsername
                                             accountNameInput = cleanName
+                                            accountUsernameInput = cleanUsername
                                             accountCurrentPasswordInput = ""
                                             accountNewPasswordInput = ""
                                             accountMessage = tr("Profil berhasil diperbarui.", "Profile updated.")
@@ -773,46 +775,70 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 }
+                if (selectedTab == "Profil") {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(tr("Profil", "Profile"), style = MaterialTheme.typography.headlineSmall)
+                            Text(tr("Kelola identitas akun lokal SafeGame Guard dari satu tempat.", "Manage your SafeGame Guard local account in one place."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    item {
+                        Card {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(tr("Akun lokal", "Local account"), style = MaterialTheme.typography.titleLarge)
+                                        Text(tr("Tersimpan hanya di perangkat ini", "Stored only on this device"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                if (accountId.isNotBlank()) {
+                                    Text(accountName, style = MaterialTheme.typography.headlineSmall)
+                                    Text("@$accountUsername", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                                    Text(tr("ID akun: $accountId", "Account ID: $accountId"), style = MaterialTheme.typography.bodySmall)
+                                    Text(tr("Akun tetap aktif saat aplikasi dibuka kembali. Formulir pembuatan akun tidak akan muncul lagi.", "Your account stays active when the app is reopened. The account-creation form will not appear again."), style = MaterialTheme.typography.bodySmall)
+                                    Button(onClick = {
+                                        accountNameInput = accountName
+                                        accountUsernameInput = accountUsername
+                                        accountPasswordInput = ""
+                                        accountCurrentPasswordInput = ""
+                                        accountNewPasswordInput = ""
+                                        accountMessage = ""
+                                        showAccountDialog = true
+                                    }, modifier = Modifier.fillMaxWidth()) {
+                                        Icon(Icons.Default.Edit, contentDescription = null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(tr("Ubah nama atau kata sandi", "Change name or password"))
+                                    }
+                                } else {
+                                    Text(tr("Belum ada akun. Buat akun lokal satu kali untuk menyimpan nama pengguna dan profil di perangkat ini. Tidak memerlukan Gmail atau akun Google.", "No account yet. Create a local account once to save your username and profile on this device. No Gmail or Google account is required."), style = MaterialTheme.typography.bodyMedium)
+                                    Button(onClick = {
+                                        accountNameInput = ""
+                                        accountUsernameInput = ""
+                                        accountPasswordInput = ""
+                                        accountCurrentPasswordInput = ""
+                                        accountNewPasswordInput = ""
+                                        accountMessage = ""
+                                        showAccountDialog = true
+                                    }, modifier = Modifier.fillMaxWidth()) {
+                                        Icon(Icons.Default.PersonAdd, contentDescription = null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(tr("Buat akun lokal", "Create local account"))
+                                    }
+                                }
+                                Divider()
+                                Text(tr("Keamanan akun", "Account security"), style = MaterialTheme.typography.titleMedium)
+                                Text(tr("Kata sandi disimpan sebagai hash dengan salt pada penyimpanan privat aplikasi, bukan sebagai teks biasa. Jangan lupa kata sandimu: akun lokal ini tidak memiliki pemulihan melalui email.", "The password is stored as a salted hash in the app's private storage, not as plain text. Remember your password: this local account has no email-based recovery."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
                 if (selectedTab == "Pengaturan") {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(tr("Pengaturan", "Settings"), style = MaterialTheme.typography.headlineSmall)
                         Text(tr("Semua pilihan dikelompokkan agar mudah ditemukan. Perubahan bahasa dan preferensi disimpan otomatis.", "Options are grouped to make them easy to find. Language and preferences are saved automatically."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                item {
-                    Card {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(8.dp))
-                                Text(tr("Akun lokal SafeGame Guard", "SafeGame Guard local account"), style = MaterialTheme.typography.titleLarge)
-                            }
-                            if (accountId.isNotBlank()) {
-                                Text(tr("Profil aktif", "Active profile"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                Text(accountName, style = MaterialTheme.typography.titleMedium)
-                                Text("@$accountUsername • ID: $accountId", style = MaterialTheme.typography.bodySmall)
-                                Text(tr("Profil tetap tersimpan di perangkat. Tidak perlu memasukkan akun lagi saat aplikasi dibuka.", "Your profile stays on this device. You do not need to enter the account again when opening the app."), style = MaterialTheme.typography.bodySmall)
-                                OutlinedButton(onClick = {
-                                    accountNameInput = accountName
-                                    accountUsernameInput = accountUsername
-                                    accountCurrentPasswordInput = ""
-                                    accountNewPasswordInput = ""
-                                    accountMessage = ""
-                                    showAccountDialog = true
-                                }, modifier = Modifier.fillMaxWidth()) { Text(tr("Ubah nama atau sandi", "Change name or password")) }
-                            } else {
-                                Text(tr("Belum ada profil. Buat akun lokal satu kali; tidak memerlukan Gmail atau akun Google.", "No profile yet. Create a local account once; no Gmail or Google account is needed."), style = MaterialTheme.typography.bodySmall)
-                                Button(onClick = {
-                                    accountNameInput = ""
-                                    accountUsernameInput = ""
-                                    accountPasswordInput = ""
-                                    accountMessage = ""
-                                    showAccountDialog = true
-                                }, modifier = Modifier.fillMaxWidth()) { Text(tr("Buat akun lokal", "Create local account")) }
-                            }
-                            Text(tr("Profil hanya disimpan di perangkat ini. Menghapus data aplikasi atau menghapus instalasi dapat menghapus profil.", "The profile is stored only on this device. Clearing app data or uninstalling may erase it."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
                     }
                 }
                 item {
