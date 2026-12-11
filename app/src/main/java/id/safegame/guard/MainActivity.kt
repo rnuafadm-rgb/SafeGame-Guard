@@ -24,6 +24,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -264,10 +265,22 @@ private fun SafeGameGuardApp(context: Context) {
             secondaryContainer = Color(0xFFEAE5FF),
             onSecondaryContainer = Color(0xFF25185E),
             tertiary = Color(0xFF008A72),
-            background = Color(0xFFF0FAFC),
-            surface = Color(0xFFFFFFFF),
-            surfaceVariant = Color(0xFFE3F0F3),
-            outline = Color(0xFFBED3DA)
+            background = Color(0xFFF4FAFC),
+            surface = Color.White,
+            onSurface = Color(0xFF172D35),
+            surfaceVariant = Color(0xFFF1F6F8),
+            onSurfaceVariant = Color(0xFF52636B),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = Color.White,
+            surfaceContainer = Color(0xFFFAFCFD),
+            surfaceContainerHigh = Color(0xFFF4F8FA),
+            surfaceContainerHighest = Color(0xFFEDF3F5),
+            outline = Color(0xFFD9E5E9),
+            outlineVariant = Color(0xFFE6EEF0)
+        ),
+        shapes = MaterialTheme.shapes.copy(
+            medium = RoundedCornerShape(18.dp),
+            large = RoundedCornerShape(22.dp)
         )
     ) {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
@@ -298,7 +311,9 @@ private fun SafeGameGuardApp(context: Context) {
                     }) {
                         Icon(Icons.Default.AccountCircle, contentDescription = tr("Profil akun", "Account profile"), tint = MaterialTheme.colorScheme.primary)
                     }
-                    Icon(Icons.Default.Security, contentDescription = tr("Pemeriksaan dasar", "Basic inspection"), tint = MaterialTheme.colorScheme.primary)
+                    IconButton(onClick = { selectedTab = "Keamanan" }) {
+                        Icon(Icons.Default.Security, contentDescription = tr("Pusat keamanan", "Safety center"), tint = MaterialTheme.colorScheme.primary)
+                    }
                     Spacer(Modifier.width(8.dp))
                     if (showAccountDialog) {
                         AlertDialog(
@@ -419,9 +434,14 @@ private fun SafeGameGuardApp(context: Context) {
                 }
             }
         }) { padding ->
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter
+            ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (selectedTab == "Beranda") {
                 item {
@@ -575,6 +595,7 @@ private fun SafeGameGuardApp(context: Context) {
                                                         .putExtra(GameActivity.EXTRA_URL, url)
                                                         .putExtra(GameActivity.EXTRA_DATA_SAVER, dataSaver)
                                                         .putExtra(GameActivity.EXTRA_KEEP_SCREEN_ON, keepScreenOn)
+                                                            .putExtra(GameActivity.EXTRA_ENGLISH_LANGUAGE, englishLanguage)
                                                 )
                                             },
                                             modifier = Modifier.fillMaxWidth()
@@ -672,6 +693,7 @@ private fun SafeGameGuardApp(context: Context) {
                                         .putExtra(GameActivity.EXTRA_URL, gameUrl)
                                         .putExtra(GameActivity.EXTRA_DATA_SAVER, dataSaver)
                                         .putExtra(GameActivity.EXTRA_KEEP_SCREEN_ON, keepScreenOn)
+                                                            .putExtra(GameActivity.EXTRA_ENGLISH_LANGUAGE, englishLanguage)
                                         .putExtra(GameActivity.EXTRA_ORIENTATION, profileFor(gameUrl).orientation)
                                         .putExtra(GameActivity.EXTRA_PERFORMANCE, profileFor(gameUrl).performance)
                                         .putExtra(GameActivity.EXTRA_GENRE, profileFor(gameUrl).genre)
@@ -794,7 +816,7 @@ private fun SafeGameGuardApp(context: Context) {
                                     }
                                 }
                                 if (accountId.isNotBlank()) {
-                                    Text(accountName, style = MaterialTheme.typography.headlineSmall)
+                                    Text(accountName, style = MaterialTheme.typography.titleLarge)
                                     Text("@$accountUsername", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                                     Text(tr("ID akun: $accountId", "Account ID: $accountId"), style = MaterialTheme.typography.bodySmall)
                                     Text(tr("Akun tetap aktif saat aplikasi dibuka kembali. Formulir pembuatan akun tidak akan muncul lagi.", "Your account stays active when the app is reopened. The account-creation form will not appear again."), style = MaterialTheme.typography.bodySmall)
@@ -1067,6 +1089,7 @@ private fun SafeGameGuardApp(context: Context) {
                     )
                 }
                 }
+            }
             }
         }
     }
