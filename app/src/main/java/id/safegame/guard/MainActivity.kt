@@ -18,6 +18,7 @@ import android.provider.Settings
 import android.provider.OpenableColumns
 import android.os.Environment
 import android.webkit.URLUtil
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -41,6 +42,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 import java.util.zip.ZipFile
 
 private const val STANDARD_IMPORT_LIMIT_BYTES = 200L * 1024L * 1024L
@@ -79,6 +83,10 @@ private fun SafeGameGuardApp(context: Context) {
     var accountNameInput by remember { mutableStateOf(accountName) }
     var accountUsernameInput by remember { mutableStateOf(accountUsername) }
     var accountMessage by remember { mutableStateOf("") }
+    var showAccountDialog by remember { mutableStateOf(false) }
+    var accountPasswordInput by remember { mutableStateOf("") }
+    var accountCurrentPasswordInput by remember { mutableStateOf("") }
+    var accountNewPasswordInput by remember { mutableStateOf("") }
     fun tr(indonesian: String, english: String): String = if (englishLanguage) english else indonesian
     val files = remember { mutableStateListOf<ImportedFile>() }
     var report by remember { mutableStateOf<ScanReport?>(null) }
@@ -285,8 +293,91 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        accountNameInput = accountName
+                        accountUsernameInput = accountUsername
+                        accountPasswordInput = ""
+                        accountCurrentPasswordInput = ""
+                        accountNewPasswordInput = ""
+                        accountMessage = ""
+                        showAccountDialog = true
+                    }) {
+                        Icon(Icons.Default.AccountCircle, contentDescription = tr("Profil akun", "Account profile"), tint = MaterialTheme.colorScheme.primary)
+                    }
                     Icon(Icons.Default.Security, contentDescription = tr("Pemeriksaan dasar", "Basic inspection"), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    if (showAccountDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showAccountDialog = false },
+                            title = { Text(if (accountId.isBlank()) tr("Buat akun lokal", "Create local account") else tr("Profil akun", "Account profile")) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (accountId.isBlank()) {
+                                        Text(tr("Buat profil sekali saja. Setelah tersimpan, formulir ini tidak akan muncul lagi saat aplikasi dibuka.", "Create your profile once. After saving, this form will not appear again when the app opens."), style = MaterialTheme.typography.bodySmall)
+                                        OutlinedTextField(value = accountNameInput, onValueChange = { accountNameInput = it.take(40) }, label = { Text(tr("Nama tampilan", "Display name")) }, singleLine = true)
+                                        OutlinedTextField(value = accountUsernameInput, onValueChange = { accountUsernameInput = it.filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) }, label = { Text(tr("Nama pengguna", "Username")) }, supportingText = { Text(tr("3–20 huruf, angka, atau garis bawah.", "3–20 letters, numbers, or underscores.")) }, singleLine = true)
+                                        OutlinedTextField(value = accountPasswordInput, onValueChange = { accountPasswordInput = it.take(128) }, label = { Text(tr("Sandi (minimal 8 karakter)", "Password (at least 8 characters)")) }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                                    } else {
+                                        Text(tr("Profil ini tersimpan di perangkat. Kamu tidak perlu masuk ulang setiap membuka aplikasi.", "This profile is stored on this device. You do not need to sign in again whenever you open the app."), style = MaterialTheme.typography.bodySmall)
+                                        OutlinedTextField(value = accountNameInput, onValueChange = { accountNameInput = it.take(40) }, label = { Text(tr("Nama tampilan", "Display name")) }, singleLine = true)
+                                        OutlinedTextField(value = accountCurrentPasswordInput, onValueChange = { accountCurrentPasswordInput = it.take(128) }, label = { Text(tr("Sandi saat ini", "Current password")) }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                                        OutlinedTextField(value = accountNewPasswordInput, onValueChange = { accountNewPasswordInput = it.take(128) }, label = { Text(tr("Sandi baru (kosongkan jika tidak diubah)", "New password (leave blank to keep current)")) }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                                    }
+                                    if (accountMessage.isNotBlank()) Text(accountMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    val cleanName = accountNameInput.trim()
+                                    if (cleanName.isBlank()) {
+                                        accountMessage = tr("Nama tampilan wajib diisi.", "Display name is required.")
+                                    } else if (accountId.isBlank()) {
+                                        val cleanUsername = accountUsernameInput.trim()
+                                        if (cleanUsername.length !in 3..20 || accountPasswordInput.length < 8) {
+                                            accountMessage = tr("Username harus 3–20 karakter dan sandi minimal 8 karakter.", "Username must be 3–20 characters and password at least 8 characters.")
+                                        } else {
+                                            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                                            val encodedSalt = Base64.encodeToString(salt, Base64.NO_WRAP)
+                                            val encodedHash = hashLocalPassword(accountPasswordInput, salt)
+                                            val newId = java.util.UUID.randomUUID().toString().replace("-", "").take(10).uppercase()
+                                            localAccountPrefs.edit().putString("display_name", cleanName).putString("username", cleanUsername).putString("account_id", newId).putString("password_salt", encodedSalt).putString("password_hash", encodedHash).apply()
+                                            accountName = cleanName
+                                            accountUsername = cleanUsername
+                                            accountId = newId
+                                            accountPasswordInput = ""
+                                            accountMessage = tr("Profil lokal berhasil dibuat.", "Local profile created.")
+                                            showAccountDialog = false
+                                        }
+                                    } else {
+                                        val savedSalt = localAccountPrefs.getString("password_salt", null)
+                                        val savedHash = localAccountPrefs.getString("password_hash", null)
+                                        val salt = runCatching { Base64.decode(savedSalt, Base64.NO_WRAP) }.getOrNull()
+                                        if (accountCurrentPasswordInput.isBlank() || salt == null || savedHash.isNullOrBlank() || hashLocalPassword(accountCurrentPasswordInput, salt) != savedHash) {
+                                            accountMessage = tr("Sandi saat ini tidak benar.", "Current password is incorrect.")
+                                        } else if (accountNewPasswordInput.isNotBlank() && accountNewPasswordInput.length < 8) {
+                                            accountMessage = tr("Sandi baru minimal 8 karakter.", "New password must be at least 8 characters.")
+                                        } else {
+                                            val editor = localAccountPrefs.edit().putString("display_name", cleanName)
+                                            if (accountNewPasswordInput.isNotBlank()) {
+                                                val newSalt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                                                editor.putString("password_salt", Base64.encodeToString(newSalt, Base64.NO_WRAP))
+                                                    .putString("password_hash", hashLocalPassword(accountNewPasswordInput, newSalt))
+                                            }
+                                            editor.apply()
+                                            accountName = cleanName
+                                            accountNameInput = cleanName
+                                            accountCurrentPasswordInput = ""
+                                            accountNewPasswordInput = ""
+                                            accountMessage = tr("Profil berhasil diperbarui.", "Profile updated.")
+                                            showAccountDialog = false
+                                        }
+                                    }
+                                }) { Text(if (accountId.isBlank()) tr("Buat akun", "Create account") else tr("Simpan", "Save")) }
+                            },
+                            dismissButton = { TextButton(onClick = { showAccountDialog = false }) { Text(tr("Batal", "Cancel")) } }
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
                 }
             )
         }, bottomBar = {
@@ -697,64 +788,30 @@ private fun SafeGameGuardApp(context: Context) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(tr("Akun lokal SafeGame Guard", "SafeGame Guard local account"), style = MaterialTheme.typography.titleLarge)
                             }
-                            Text(
-                                tr("Buat profil tanpa Gmail atau akun Google. Data profil hanya disimpan di perangkat ini dan tidak disinkronkan ke server.", "Create a profile without Gmail or a Google account. Profile data is stored only on this device and is not synced to a server."),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                             if (accountId.isNotBlank()) {
-                                Text(tr("Akun aktif", "Active profile"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Text(tr("Profil aktif", "Active profile"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                                 Text(accountName, style = MaterialTheme.typography.titleMedium)
                                 Text("@$accountUsername • ID: $accountId", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Profil tetap tersimpan di perangkat. Tidak perlu memasukkan akun lagi saat aplikasi dibuka.", "Your profile stays on this device. You do not need to enter the account again when opening the app."), style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(onClick = {
+                                    accountNameInput = accountName
+                                    accountUsernameInput = accountUsername
+                                    accountCurrentPasswordInput = ""
+                                    accountNewPasswordInput = ""
+                                    accountMessage = ""
+                                    showAccountDialog = true
+                                }, modifier = Modifier.fillMaxWidth()) { Text(tr("Ubah nama atau sandi", "Change name or password")) }
                             } else {
-                                Text(tr("Belum ada akun lokal", "No local account yet"), style = MaterialTheme.typography.labelLarge)
+                                Text(tr("Belum ada profil. Buat akun lokal satu kali; tidak memerlukan Gmail atau akun Google.", "No profile yet. Create a local account once; no Gmail or Google account is needed."), style = MaterialTheme.typography.bodySmall)
+                                Button(onClick = {
+                                    accountNameInput = ""
+                                    accountUsernameInput = ""
+                                    accountPasswordInput = ""
+                                    accountMessage = ""
+                                    showAccountDialog = true
+                                }, modifier = Modifier.fillMaxWidth()) { Text(tr("Buat akun lokal", "Create local account")) }
                             }
-                            OutlinedTextField(
-                                value = accountNameInput,
-                                onValueChange = { accountNameInput = it.take(40) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                label = { Text(tr("Nama tampilan", "Display name")) }
-                            )
-                            OutlinedTextField(
-                                value = accountUsernameInput,
-                                onValueChange = { accountUsernameInput = it.filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                label = { Text(tr("Nama pengguna", "Username")) },
-                                supportingText = { Text(tr("Gunakan 3–20 huruf, angka, atau garis bawah.", "Use 3–20 letters, numbers, or underscores.")) }
-                            )
-                            Button(
-                                onClick = {
-                                    val cleanName = accountNameInput.trim()
-                                    val cleanUsername = accountUsernameInput.trim()
-                                    if (cleanName.isBlank() || cleanUsername.length !in 3..20) {
-                                        accountMessage = tr("Isi nama tampilan dan nama pengguna 3–20 karakter.", "Enter a display name and a 3–20 character username.")
-                                    } else {
-                                        val newId = accountId.ifBlank { java.util.UUID.randomUUID().toString().replace("-", "").take(10).uppercase() }
-                                        localAccountPrefs.edit()
-                                            .putString("display_name", cleanName)
-                                            .putString("username", cleanUsername)
-                                            .putString("account_id", newId)
-                                            .apply()
-                                        accountName = cleanName
-                                        accountUsername = cleanUsername
-                                        accountId = newId
-                                        accountMessage = tr("Profil lokal berhasil disimpan di perangkat ini.", "Local profile saved on this device.")
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Save, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(if (accountId.isBlank()) tr("Buat akun lokal", "Create local account") else tr("Simpan perubahan profil", "Save profile changes"))
-                            }
-                            if (accountMessage.isNotBlank()) Text(accountMessage, style = MaterialTheme.typography.bodySmall)
-                            Text(
-                                tr("Catatan: ini adalah profil lokal, bukan layanan login online. Menghapus data aplikasi atau menghapus instalasi dapat menghapus profil ini.", "Note: this is a local profile, not an online sign-in service. Clearing app data or uninstalling may erase this profile."),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text(tr("Profil hanya disimpan di perangkat ini. Menghapus data aplikasi atau menghapus instalasi dapat menghapus profil.", "The profile is stored only on this device. Clearing app data or uninstalling may erase it."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -1453,6 +1510,17 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
         warn(tr("Ekstensi bukan ZIP atau APK; pemeriksaan struktur terbatas.", "File extension is not ZIP or APK; structural inspection is limited."))
     }
     return ScanReport(tr("Hasil pemeriksaan: ${item.file.name}", "Inspection result: ${item.file.name}"), details, warnings.distinct())
+}
+
+
+private fun hashLocalPassword(password: String, salt: ByteArray): String {
+    val spec = PBEKeySpec(password.toCharArray(), salt, 120_000, 256)
+    return try {
+        val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        Base64.encodeToString(bytes, Base64.NO_WRAP)
+    } finally {
+        spec.clearPassword()
+    }
 }
 
 private fun sha256(file: File): String {
