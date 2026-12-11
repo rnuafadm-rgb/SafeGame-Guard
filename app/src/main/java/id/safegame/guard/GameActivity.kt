@@ -1,6 +1,7 @@
 package id.safegame.guard
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -31,6 +32,7 @@ import androidx.activity.ComponentActivity
 class GameActivity : ComponentActivity() {
     private var gameWebView: WebView? = null
     private var keepScreenAwake: Boolean = true
+    private var englishLanguage: Boolean = false
     private var pageHasError = false
     private val activeJoystickKeys = mutableSetOf<String>()
     private lateinit var root: FrameLayout
@@ -80,6 +82,46 @@ class GameActivity : ComponentActivity() {
         }
     }
 
+    private fun confirmExitGame() {
+        AlertDialog.Builder(this)
+            .setTitle(if (englishLanguage) "Leave this game?" else "Keluar dari game?")
+            .setMessage(
+                if (englishLanguage) {
+                    "Close the current game session and return to SafeGame Guard? Game progress may not be saved by the website."
+                } else {
+                    "Tutup sesi game ini dan kembali ke SafeGame Guard? Progres game belum tentu tersimpan oleh situs."
+                }
+            )
+            .setNegativeButton(if (englishLanguage) "Keep playing" else "Lanjut bermain") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .setPositiveButton(if (englishLanguage) "Exit game" else "Keluar dari game") { _, _ ->
+                finish()
+            }
+            .show()
+    }
+
+    private fun makeExitButton(): TextView {
+        return TextView(this).apply {
+            text = if (englishLanguage) "✕  Exit" else "✕  Keluar"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(dp(14), 0, dp(14), 0)
+            background = GradientDrawable().apply {
+                setColor(Color.argb(224, 16, 54, 68))
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.argb(80, 255, 255, 255))
+            }
+            elevation = dp(8).toFloat()
+            isClickable = true
+            isFocusable = true
+            contentDescription = if (englishLanguage) "Exit game" else "Keluar dari game"
+            setOnClickListener { confirmExitGame() }
+        }
+    }
+
     private fun showLoading(message: String) {
         pageHasError = false
         errorPanel.visibility = View.GONE
@@ -117,7 +159,7 @@ class GameActivity : ComponentActivity() {
         })
         errorPanel.addView(Button(this).apply {
             text = "Kembali ke SafeGame Guard"
-            setOnClickListener { finish() }
+            setOnClickListener { confirmExitGame() }
         })
 
         root.addView(
@@ -148,6 +190,7 @@ class GameActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         keepScreenAwake = intent.getBooleanExtra(EXTRA_KEEP_SCREEN_ON, true)
+        englishLanguage = intent.getBooleanExtra(EXTRA_ENGLISH_LANGUAGE, false)
         when (intent.getStringExtra(EXTRA_ORIENTATION)) {
             "Portrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             "Landscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -292,6 +335,19 @@ class GameActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
+        // Keep a small exit control above the game canvas so users can leave even
+        // while the Android system bars are hidden for an immersive game session.
+        root.addView(
+            makeExitButton(),
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                dp(42),
+                Gravity.TOP or Gravity.END
+            ).apply {
+                topMargin = dp(16)
+                rightMargin = dp(16)
+            }
+        )
         // Genre is retained as per-game metadata; page controls remain owned by the game website.
         view.contentDescription = "Game session profile: $gameGenre; suggested controls: $controlProfile; responsive viewport enabled"
         view.loadUrl(uri.toString())
@@ -373,7 +429,11 @@ class GameActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         val view = gameWebView
-        if (view?.canGoBack() == true) view.goBack() else super.onBackPressed()
+        if (view?.canGoBack() == true) {
+            view.goBack()
+        } else {
+            confirmExitGame()
+        }
     }
 
     override fun onDestroy() {
@@ -398,5 +458,6 @@ class GameActivity : ComponentActivity() {
         const val EXTRA_PERFORMANCE = "game_performance"
         const val EXTRA_GENRE = "game_genre"
         const val EXTRA_CONTROLS = "game_controls"
+        const val EXTRA_ENGLISH_LANGUAGE = "game_english_language"
     }
 }
