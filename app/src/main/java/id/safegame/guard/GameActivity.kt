@@ -341,7 +341,7 @@ class GameActivity : ComponentActivity() {
             makeExitButton(),
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
-                dp(42),
+                dp(48),
                 Gravity.TOP or Gravity.END
             ).apply {
                 topMargin = dp(16)
