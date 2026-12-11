@@ -1,6 +1,6 @@
 # SafeGame Guard
 
-SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.3 (Android 13 compatibility target)**.
+SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.4 (Android 13 compatibility target)**.
 
 ## Official download portal
 
@@ -55,6 +55,18 @@ For downloading a public preview APK, use the **Releases** page and tap the `.ap
 ## Build
 Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v10.00.00` creates a GitHub Preview release with the APK and checksum. Build verification runs unit tests, Android lint, and APK signature verification.
 
+
+## 20.5.4 interface and game-session update
+
+- Unified the app's Material 3 surface palette so cards use a clean white surface rather than the unintended purple-gray default container tint.
+- Standardized card corner shapes and spacing across Home, Games, Downloads, Safety, Profile, and Settings.
+- Centered and constrained the main scroll content on wide windows while keeping the phone layout full-width and touch-friendly.
+- Made the top-bar Safety icon an actual shortcut to the Safety section.
+- Added a persistent in-session **Exit** control on the game screen. It asks for confirmation before closing the current game.
+- Android Back continues through the web page history first; when no earlier page exists, it asks before leaving the game.
+- The game Exit control follows the app's Indonesian/English language preference.
+
+The interface keeps Profile and Settings as distinct destinations, but they now share the same visual system instead of looking like unrelated screens. UI structure follows Android's settings guidance: use clear groups, concise labels, consistent containment, and contextual actions. References: [Android settings design](https://developer.android.com/design/ui/mobile/guides/patterns/settings) and [adaptive layouts](https://developer.android.com/design/ui/mobile/guides/layout-and-content/adapt-layout).
 
 ## 20.5.3 profile update
 - The top-bar profile button opens a dedicated Profile page; account management is no longer duplicated in Settings.
