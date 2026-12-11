@@ -28,6 +28,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 
 class GameActivity : ComponentActivity() {
     private var gameWebView: WebView? = null
@@ -351,6 +352,19 @@ class GameActivity : ComponentActivity() {
         // Genre is retained as per-game metadata; page controls remain owned by the game website.
         view.contentDescription = "Game session profile: $gameGenre; suggested controls: $controlProfile; responsive viewport enabled"
         view.loadUrl(uri.toString())
+
+        // Use the AndroidX back dispatcher instead of overriding the deprecated
+        // Activity callback; this also cooperates with modern predictive back.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val activeView = gameWebView
+                if (activeView?.canGoBack() == true) {
+                    activeView.goBack()
+                } else {
+                    confirmExitGame()
+                }
+            }
+        })
     }
 
     // Optional per-game keyboard mapping for physical controllers. This sends
@@ -424,16 +438,6 @@ class GameActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         gameWebView?.onResume()
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
-        val view = gameWebView
-        if (view?.canGoBack() == true) {
-            view.goBack()
-        } else {
-            confirmExitGame()
-        }
     }
 
     override fun onDestroy() {
