@@ -1,5 +1,19 @@
 # Changelog
 
+## 20.5.3 — 11 December 2026
+
+### Changed
+- Added a dedicated Profile page opened from the top-bar profile icon.
+- Removed the duplicated local-account panel from Settings so account controls live in Profile.
+- After account creation, the form closes and does not reappear on normal app launches.
+- Profile editing now supports display name, username, and password changes; current password verification is required before saving account changes.
+- Clarified that the local account is device-only and has no email-based password recovery.
+
+### Validation
+- Android lint, unit tests, APK build, and APK signature verification are run by the GitHub Actions workflow. Physical-device testing is still required for this update.
+
+
+
 ## 20.5.0 — 9 December 2026
 
 ### Added
