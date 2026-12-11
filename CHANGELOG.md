@@ -1,5 +1,22 @@
 # Changelog
 
+## 20.5.4 — 12 December 2026
+
+### Changed
+- Replaced the unintended tinted card surfaces with a clean neutral Material 3 palette.
+- Standardized rounded card shapes and vertical spacing throughout the app.
+- Constrained and centered content on wider screens to preserve readable line lengths.
+- Turned the top-bar Safety icon into a working shortcut to the Safety section.
+
+### Added
+- Added an in-game **Keluar / Exit** control that remains available in immersive mode.
+- Added an exit confirmation dialog so a tap does not immediately close the session.
+- Android Back still navigates backward through the game's web history; it asks for confirmation when there is no page to return to.
+- Passed the selected app language into the game screen so the exit control and dialog are localized.
+
+### Validation
+- CI build and lint results are pending for this commit. Physical-device verification is still required, especially for the floating exit control over different game layouts and orientations.
+
 ## 20.5.3 — 11 December 2026
 
 ### Changed
