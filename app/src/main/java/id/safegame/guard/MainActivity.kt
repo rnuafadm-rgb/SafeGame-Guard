@@ -48,12 +48,18 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import java.util.zip.ZipFile
 
-private const val STANDARD_IMPORT_LIMIT_BYTES = 200L * 1024L * 1024L
-private const val LOW_RAM_IMPORT_LIMIT_BYTES = 50L * 1024L * 1024L
+private const val IMPORT_STORAGE_RESERVE_BYTES = 128L * 1024L * 1024L
 
+// Use available app storage with a reserve instead of a fixed 50/200 MB cap.
 private fun importLimitBytes(context: Context): Long {
-    val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-    return if (activityManager.isLowRamDevice) LOW_RAM_IMPORT_LIMIT_BYTES else STANDARD_IMPORT_LIMIT_BYTES
+    val available = StatFs(context.filesDir.absolutePath).availableBytes
+    return (available - IMPORT_STORAGE_RESERVE_BYTES).coerceAtLeast(0L)
+}
+
+private fun importedKind(fileName: String): String = when (fileName.substringAfterLast('.', "").lowercase()) {
+    "apk" -> "APK"
+    "zip" -> "ZIP"
+    else -> "FILE"
 }
 
 data class ImportedFile(val file: File, val kind: String, val size: Long, val sha256: String)
@@ -165,11 +171,9 @@ private fun SafeGameGuardApp(context: Context) {
     LaunchedEffect(Unit) {
         val restored = withContext(Dispatchers.IO) {
             File(context.filesDir, "imports").listFiles()
-                ?.filter { it.isFile && it.extension.lowercase() in setOf("zip", "apk") }
-                ?.take(30)
+                ?.filter { it.isFile }
                 ?.map { file ->
-                    val kind = if (file.extension.equals("apk", true)) "APK" else "ZIP"
-                    ImportedFile(file, kind, file.length(), sha256(file))
+                    ImportedFile(file, importedKind(file.name), file.length(), sha256(file))
                 } ?: emptyList()
         }
         files.addAll(restored)
@@ -199,10 +203,6 @@ private fun SafeGameGuardApp(context: Context) {
                                 } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
                                 val name = originalName.replace(Regex("[^A-Za-z0-9._-]"), "_")
                                 val extension = name.substringAfterLast('.', "").lowercase()
-                                if (extension !in setOf("zip", "apk")) {
-                                    issues += tr("$originalName dilewati: format bukan ZIP/APK.", "$originalName skipped: not a ZIP/APK file.")
-                                    return@forEach
-                                }
                                 val dir = File(context.filesDir, "imports").apply { mkdirs() }
                                 dest = File(dir, "${System.nanoTime()}_$name")
                                 var copied = 0L
@@ -222,7 +222,7 @@ private fun SafeGameGuardApp(context: Context) {
                                         }
                                     }
                                 }
-                                val kind = if (extension == "apk") "APK" else "ZIP"
+                                val kind = importedKind(name)
                                 val digest = sha256(dest!!)
                                 if (!existingHashes.add(digest)) {
                                     dest!!.delete()
@@ -785,12 +785,12 @@ private fun SafeGameGuardApp(context: Context) {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(tr("Pusat keamanan berkas", "File safety center"), style = MaterialTheme.typography.titleLarge)
-                            Text(tr("Impor, identifikasi, hitung SHA-256, dan periksa struktur ZIP/APK tanpa menjalankan berkas.", "Import, identify, calculate SHA-256, and inspect ZIP/APK structure without running files."))
+                            Text(tr("Impor berbagai jenis berkas dan hitung SHA-256. ZIP/APK mendapat pemeriksaan struktur/metadata; jenis lain disimpan dan diidentifikasi tanpa dijalankan.", "Import many file types and calculate SHA-256. ZIP/APK receive structure/metadata checks; other types are stored and identified without execution."))
                             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Add, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (busy) tr("Memproses…", "Processing…") else tr("Tambah berkas ZIP / APK", "Add ZIP / APK files"))
+                                Text(if (busy) tr("Memproses…", "Processing…") else tr("Tambah berbagai jenis berkas", "Add files of any type"))
                             }
                             Text(status, style = MaterialTheme.typography.bodySmall)
                         }
@@ -1556,7 +1556,8 @@ private fun inspect(item: ImportedFile, packageManager: PackageManager, englishL
         warn(tr("APK tidak dijalankan atau dipasang oleh SafeGame Guard.", "SafeGame Guard does not run or install APK files."))
         warn(tr("Pemeriksaan ini tidak memverifikasi isi kode atau perilaku saat aplikasi berjalan.", "This inspection does not verify code contents or runtime behavior."))
     } else {
-        warn(tr("Ekstensi bukan ZIP atau APK; pemeriksaan struktur terbatas.", "File extension is not ZIP or APK; structural inspection is limited."))
+        details += tr("Jenis berkas umum. Nama, ukuran, dan SHA-256 dicatat; isi tidak dijalankan atau diekstrak.", "General file type. Name, size, and SHA-256 are recorded; contents are not executed or extracted.")
+        warn(tr("Pemeriksaan isi khusus hanya tersedia untuk APK dan ZIP.", "Format-specific inspection is only available for APK and ZIP."))
     }
     return ScanReport(tr("Hasil pemeriksaan: ${item.file.name}", "Inspection result: ${item.file.name}"), details, warnings.distinct())
 }
