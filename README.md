@@ -62,6 +62,7 @@ Open Actions and select **Build and publish SafeGame Guard**. A successful run c
 - Physical gamepad keyboard mapping remains a separate per-game option.
 - Game links opened from a two-link bundle now receive their own saved orientation, performance, genre, and control profile.
 - The file picker accepts general file types. Every imported file is stored privately and hashed; APK and ZIP files receive format-specific inspection, while other files receive metadata/hash-only handling and are never executed.
+- Completed downloads of any file type can also be copied into the private file library for the same safe metadata/hash handling.
 - Import size is based on currently available app-private storage while reserving 128 MB for the device, rather than the previous fixed 50/200 MB cap. There is no fixed imported-file count cap.
 - The GitHub preview-release workflow retries transient publication failures and uploads assets to an already-created preview release if a previous attempt created it before returning an error.
 
