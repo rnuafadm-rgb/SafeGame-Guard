@@ -109,7 +109,20 @@ private fun SafeGameGuardApp(context: Context) {
     var profileControls by remember { mutableStateOf("Auto") }
     fun profileFor(url: String): GameAdaptationProfile {
         val key = url.hashCode().toString()
-        return GameAdaptationProfile(adaptationPrefs.getString("${key}_genre", "Auto") ?: "Auto", adaptationPrefs.getString("${key}_orientation", "Auto") ?: "Auto", adaptationPrefs.getString("${key}_performance", "Normal") ?: "Normal", adaptationPrefs.getString("${key}_size_mb", "") ?: "", adaptationPrefs.getString("${key}_controls", "Auto") ?: "Auto")
+        val storedControls = adaptationPrefs.getString("${key}_controls", "Auto") ?: "Auto"
+        // Migrate old descriptive presets to controls that actually exist.
+        val effectiveControls = when (storedControls) {
+            "Virtual Joystick" -> "On-screen D-pad + A/B"
+            "Choice/Dialog", "Point-and-Click", "Strategy Panels" -> "Touch"
+            else -> storedControls
+        }
+        return GameAdaptationProfile(
+            adaptationPrefs.getString("${key}_genre", "Auto") ?: "Auto",
+            adaptationPrefs.getString("${key}_orientation", "Auto") ?: "Auto",
+            adaptationPrefs.getString("${key}_performance", "Normal") ?: "Normal",
+            adaptationPrefs.getString("${key}_size_mb", "") ?: "",
+            effectiveControls
+        )
     }
     var selectedTab by remember { mutableStateOf("Beranda") }
     var installedApps by remember { mutableStateOf<List<InstalledGameCandidate>>(emptyList()) }
@@ -1119,8 +1132,8 @@ private fun SafeGameGuardApp(context: Context) {
                     Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = profilePerformance == option, onClick = { profilePerformance = option }); Text(if (option == "Economy") tr("Hemat data/cache", "Data/cache saver") else tr("Normal", "Normal")) }
                 }
                 Text(tr("Profil kontrol yang disarankan", "Suggested control profile"), style = MaterialTheme.typography.titleSmall)
-                listOf("Auto", "Touch", "Choice/Dialog", "Virtual Joystick", "Point-and-Click", "Strategy Panels", "Gamepad Keyboard Map", "On-screen D-pad + A/B").forEach { option ->
-                    Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = profileControls == option, onClick = { profileControls = option }); Text(when(option) { "Touch" -> tr("Sentuh", "Touch"); "Choice/Dialog" -> tr("Pilihan dialog", "Choice/dialog"); "Virtual Joystick" -> tr("Joystick virtual", "Virtual joystick"); "Point-and-Click" -> tr("Tunjuk dan klik", "Point-and-click"); "Strategy Panels" -> tr("Panel strategi", "Strategy panels"); "Gamepad Keyboard Map" -> tr("Gamepad fisik: D-pad + A/B/X/Y", "Physical gamepad: D-pad + A/B/X/Y"); "On-screen D-pad + A/B" -> tr("Tombol layar: arah + A/B", "On-screen buttons: directions + A/B"); else -> tr("Otomatis", "Auto") }) }
+                listOf("Auto", "Touch", "Gamepad Keyboard Map", "On-screen D-pad + A/B").forEach { option ->
+                    Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = profileControls == option, onClick = { profileControls = option }); Text(when(option) { "Touch" -> tr("Sentuh bawaan situs", "Website-native touch"); "Gamepad Keyboard Map" -> tr("Gamepad fisik: D-pad + A/B/X/Y", "Physical gamepad: D-pad + A/B/X/Y"); "On-screen D-pad + A/B" -> tr("Tombol layar: arah + A/B", "On-screen buttons: directions + A/B"); else -> tr("Otomatis", "Auto") }) }
                 }
                 OutlinedTextField(value = profileSizeMb, onValueChange = { profileSizeMb = it.filter { ch -> ch.isDigit() || ch == '.' }.take(8) }, label = { Text(tr("Perkiraan ukuran game (MB, opsional)", "Estimated game size (MB, optional)")) }, supportingText = { Text(tr("Ukuran total tidak selalu bisa diketahui dari tautan web.", "Total size cannot always be determined from a web link.",)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                 Text(tr("Kontrol layar mengirim tombol arah dan A=Z/B=X saat ditekan. Gamepad fisik memakai D-pad + A/B/X/Y. Semua pemetaan mengirim event keyboard; game web harus mendukung tombol tersebut. Genre seperti dialog/strategi tetap memakai antarmuka sentuh bawaan situs.", "On-screen controls send directions and A=Z/B=X while pressed. Physical gamepad uses D-pad + A/B/X/Y. All mappings send keyboard events; the web game must support those keys. Dialog/strategy genres still use the site's native touch interface."), style = MaterialTheme.typography.bodySmall)
