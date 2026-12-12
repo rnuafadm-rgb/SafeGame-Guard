@@ -1,5 +1,24 @@
 # Changelog
 
+## 20.5.5 — 13 December 2026
+
+### Added
+- Added optional on-screen D-pad + A/B controls for an individual game profile. Controls emit Arrow keys, Z, and X while pressed.
+- General file picker now accepts files beyond APK and ZIP. Other formats are retained privately and receive basic name/size/SHA-256 reporting without execution.
+- Bundle-launched game links now receive the same per-URL adaptation settings as links opened from the main game library.
+
+### Changed
+- Removed the fixed 30-file import count and fixed 50/200 MB size caps. Import size now follows available app-private storage while reserving 128 MB for the system.
+- Improved GitHub preview publishing with retry and existing-release asset-upload handling after transient server errors.
+
+### Limitations
+- Keyboard-based controls work only when the target web game supports the emitted keys. SafeGame Guard cannot rewrite a third-party game's internal UI or guarantee automatic genre detection.
+- General file import is not universal installation: APK installation still requires Android's installer and user approval. Other file types are stored and hashed only; APK/ZIP are the only formats with dedicated inspection.
+- Imports remain bounded by available storage. No Android app can guarantee unlimited file size or unlimited storage.
+
+### Validation
+- CI validation for this version is pending. Physical Android 13 testing is still required for the on-screen controls, game-specific settings, and general file picker.
+
 ## 20.5.4 — 12 December 2026
 
 ### Changed
