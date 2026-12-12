@@ -123,6 +123,70 @@ class GameActivity : ComponentActivity() {
         }
     }
 
+    private fun makeOnScreenControls(): LinearLayout {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(7), dp(6), dp(7), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(218, 16, 54, 68))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.argb(100, 255, 255, 255))
+            }
+            elevation = dp(7).toFloat()
+            contentDescription = if (englishLanguage) "On-screen game controls" else "Kontrol game di layar"
+        }
+        val controls = listOf(
+            "↑" to "ArrowUp",
+            "←" to "ArrowLeft",
+            "↓" to "ArrowDown",
+            "→" to "ArrowRight",
+            "A" to "z",
+            "B" to "x"
+        )
+        controls.forEach { (label, key) ->
+            val control = TextView(this).apply {
+                text = label
+                textSize = 17f
+                setTextColor(Color.WHITE)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                contentDescription = when (key) {
+                    "ArrowUp" -> if (englishLanguage) "Move up" else "Atas"
+                    "ArrowDown" -> if (englishLanguage) "Move down" else "Bawah"
+                    "ArrowLeft" -> if (englishLanguage) "Move left" else "Kiri"
+                    "ArrowRight" -> if (englishLanguage) "Move right" else "Kanan"
+                    "z" -> "A"
+                    else -> "B"
+                }
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(150, 0, 159, 199))
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), Color.argb(110, 255, 255, 255))
+                }
+                setOnTouchListener { _, event ->
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> {
+                            dispatchMappedWebKey(key, true)
+                            true
+                        }
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                            dispatchMappedWebKey(key, false)
+                            true
+                        }
+                        else -> true
+                    }
+                }
+            }
+            val params = LinearLayout.LayoutParams(dp(44), dp(44))
+            if (panel.childCount > 0) params.leftMargin = dp(5)
+            panel.addView(control, params)
+        }
+        return panel
+    }
+
     private fun showLoading(message: String) {
         pageHasError = false
         errorPanel.visibility = View.GONE
@@ -349,6 +413,18 @@ class GameActivity : ComponentActivity() {
                 rightMargin = dp(16)
             }
         )
+        if (controlProfile == "On-screen D-pad + A/B") {
+            root.addView(
+                makeOnScreenControls(),
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                ).apply {
+                    bottomMargin = dp(18)
+                }
+            )
+        }
         // Genre is retained as per-game metadata; page controls remain owned by the game website.
         view.contentDescription = "Game session profile: $gameGenre; suggested controls: $controlProfile; responsive viewport enabled"
         view.loadUrl(uri.toString())
