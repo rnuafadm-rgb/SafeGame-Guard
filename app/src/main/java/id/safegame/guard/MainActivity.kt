@@ -184,7 +184,7 @@ private fun SafeGameGuardApp(context: Context) {
         if (uris.isNotEmpty()) scope.launch {
             busy = true
             try {
-                val availableSlots = (30 - files.size).coerceAtLeast(0)
+                val availableSlots = uris.size
                 val existingHashes = files.map { it.sha256 }.toMutableSet()
                 val result = withContext(Dispatchers.IO) {
                     val added = mutableListOf<ImportedFile>()
@@ -1348,7 +1348,7 @@ private fun DeviceProfile(context: Context, englishLanguage: Boolean) {
             tr("Layar: ${metrics.widthPixels} × ${metrics.heightPixels} px • rasio ${"%.2f".format(metrics.widthPixels.toFloat() / metrics.heightPixels.coerceAtLeast(1))}:1 • skala ${"%.1f".format(metrics.density)}x", "Display: ${metrics.widthPixels} × ${metrics.heightPixels} px • aspect ${"%.2f".format(metrics.widthPixels.toFloat() / metrics.heightPixels.coerceAtLeast(1))}:1 • scale ${"%.1f".format(metrics.density)}x"),
             tr("CPU: ${Runtime.getRuntime().availableProcessors()} core terdeteksi • ABI: ${Build.SUPPORTED_ABIS.joinToString()}", "CPU: ${Runtime.getRuntime().availableProcessors()} cores reported • ABI: ${Build.SUPPORTED_ABIS.joinToString()}"),
             tr("Grafis: OpenGL ES ${manager.deviceConfigurationInfo.reqGlEsVersion.let { "%d.%d".format(it shr 16, it and 0xffff) }} (kemampuan yang dilaporkan; bukan nama/model GPU)", "Graphics: OpenGL ES ${manager.deviceConfigurationInfo.reqGlEsVersion.let { "%d.%d".format(it shr 16, it and 0xffff) }} (reported capability; not GPU model)"),
-            tr("Batas impor adaptif: ${formatBytes(importLimitBytes(context))} per berkas", "Adaptive import limit: ${formatBytes(importLimitBytes(context))} per file")
+            tr("Batas ukuran impor mengikuti ruang kosong aplikasi, menyisakan 128 MB untuk sistem", "Import size follows free app storage, reserving 128 MB for the system")
         )
     }
     Card {
