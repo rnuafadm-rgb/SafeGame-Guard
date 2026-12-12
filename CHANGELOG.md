@@ -7,6 +7,7 @@
 - General file picker now accepts files beyond APK and ZIP. Other formats are retained privately and receive basic name/size/SHA-256 reporting without execution.
 - Completed Download Manager items of any file type can be imported into the private file library; the fixed 30-item cap is removed.
 - Bundle-launched game links now receive the same per-URL adaptation settings as links opened from the main game library.
+- Removed inactive control presets from the editor and migrated old Virtual Joystick profiles to the working on-screen D-pad; dialog/strategy/click presets now use the website's native touch controls.
 
 ### Changed
 - Removed the fixed 30-file import count and fixed 50/200 MB size caps. Import size now follows available app-private storage while reserving 128 MB for the system.
