@@ -1,6 +1,6 @@
 # SafeGame Guard
 
-SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.4 (Android 13 compatibility target)**.
+SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.5 (Android 13 compatibility target)**.
 
 ## Official download portal
 
@@ -55,6 +55,19 @@ For downloading a public preview APK, use the **Releases** page and tap the `.ap
 ## Build
 Open Actions and select **Build and publish SafeGame Guard**. A successful run creates an Actions artifact. Pushing a version tag such as `v10.00.00` creates a GitHub Preview release with the APK and checksum. Build verification runs unit tests, Android lint, and APK signature verification.
 
+
+## 20.5.5 controls and file-import update
+
+- Added a per-game on-screen D-pad and A/B overlay option. It sends Arrow keys, Z, and X as ordinary web keyboard events while the user presses the on-screen controls.
+- Physical gamepad keyboard mapping remains a separate per-game option.
+- Game links opened from a two-link bundle now receive their own saved orientation, performance, genre, and control profile.
+- The file picker accepts general file types. Every imported file is stored privately and hashed; APK and ZIP files receive format-specific inspection, while other files receive metadata/hash-only handling and are never executed.
+- Import size is based on currently available app-private storage while reserving 128 MB for the device, rather than the previous fixed 50/200 MB cap. There is no fixed imported-file count cap.
+- The GitHub preview-release workflow retries transient publication failures and uploads assets to an already-created preview release if a previous attempt created it before returning an error.
+
+Important control limitation: the overlay and gamepad mapping send keyboard events. A website must implement the matching keys; SafeGame Guard cannot force a third-party game's internal controls, menus, or responsive layout to change. Touch-native dialog, strategy, and point-and-click games continue to use their own web interface.
+
+Important file limitation: general file import does not mean every file can be installed or executed. APK installation remains subject to Android's package installer and user approval. Other file types are stored and hashed only unless a dedicated safe parser is implemented. The app reserves storage space and cannot accept files larger than the free storage available.
 
 ## 20.5.4 interface and game-session update
 
