@@ -5,6 +5,7 @@
 ### Added
 - Added optional on-screen D-pad + A/B controls for an individual game profile. Controls emit Arrow keys, Z, and X while pressed.
 - General file picker now accepts files beyond APK and ZIP. Other formats are retained privately and receive basic name/size/SHA-256 reporting without execution.
+- Completed Download Manager items of any file type can be imported into the private file library; the fixed 30-item cap is removed.
 - Bundle-launched game links now receive the same per-URL adaptation settings as links opened from the main game library.
 
 ### Changed
