@@ -1255,56 +1255,47 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                             }
                             if (record.successful) {
                                 TextButton(onClick = {
-                                    if (files.size >= 30) {
-                                        onStatus(tr("Batas 30 berkas impor sudah tercapai.", "The 30-file import limit has been reached."))
-                                    } else {
-                                        scope.launch {
-                                            val imported = withContext(Dispatchers.IO) {
-                                                var destination: File? = null
-                                                try {
-                                                    val extension = record.title.substringAfterLast('.', "").lowercase()
-                                                    if (extension !in setOf("zip", "apk")) {
-                                                        throw IllegalArgumentException(tr("Format unduhan bukan ZIP atau APK.", "Downloaded file is not ZIP or APK format."))
-                                                    }
-                                                    val uri = manager.getUriForDownloadedFile(record.id)
-                                                        ?: throw IllegalArgumentException(tr("Unduhan belum tersedia.", "Download is not available yet."))
-                                                    val directory = File(context.filesDir, "imports").apply { mkdirs() }
-                                                    val safeName = record.title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90)
-                                                    destination = File(directory, "${System.nanoTime()}_${safeName}")
-                                                    var copied = 0L
-                                                    val source = context.contentResolver.openInputStream(uri)
-                                                        ?: throw IllegalArgumentException(tr("Berkas tidak dapat dibaca.", "File cannot be read."))
-                                                    source.use { input ->
-                                                        destination!!.outputStream().buffered().use { output ->
-                                                            val buffer = ByteArray(8192)
-                                                            while (true) {
-                                                                val count = input.read(buffer)
-                                                                if (count < 0) break
-                                                                copied += count
-                                                                if (copied > importLimitBytes(context)) {
-                                                                    throw IllegalArgumentException(tr("Ukuran melebihi batas perangkat ${formatBytes(importLimitBytes(context))}.", "File exceeds this device limit of ${formatBytes(importLimitBytes(context))}."))
-                                                                }
-                                                                output.write(buffer, 0, count)
+                                    scope.launch {
+                                        val imported = withContext(Dispatchers.IO) {
+                                            var destination: File? = null
+                                            try {
+                                                val uri = manager.getUriForDownloadedFile(record.id)
+                                                    ?: throw IllegalArgumentException(tr("Unduhan belum tersedia.", "Download is not available yet."))
+                                                val directory = File(context.filesDir, "imports").apply { mkdirs() }
+                                                val safeName = record.title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90)
+                                                destination = File(directory, "${System.nanoTime()}_${safeName}")
+                                                var copied = 0L
+                                                val source = context.contentResolver.openInputStream(uri)
+                                                    ?: throw IllegalArgumentException(tr("Berkas tidak dapat dibaca.", "File cannot be read."))
+                                                source.use { input ->
+                                                    destination!!.outputStream().buffered().use { output ->
+                                                        val buffer = ByteArray(8192)
+                                                        while (true) {
+                                                            val count = input.read(buffer)
+                                                            if (count < 0) break
+                                                            copied += count
+                                                            if (copied > importLimitBytes(context)) {
+                                                                throw IllegalArgumentException(tr("Ukuran melebihi ruang kosong yang aman: ${formatBytes(importLimitBytes(context))}.", "File exceeds safe available storage: ${formatBytes(importLimitBytes(context))}."))
                                                             }
+                                                            output.write(buffer, 0, count)
                                                         }
                                                     }
-                                                    val kind = if (extension == "apk") "APK" else "ZIP"
-                                                    ImportedFile(destination!!, kind, destination!!.length(), sha256(destination!!))
-                                                } catch (error: Exception) {
-                                                    destination?.delete()
-                                                    throw error
                                                 }
-                                            }
-                                            if (files.any { it.sha256 == imported.sha256 }) {
-                                                withContext(Dispatchers.IO) { imported.file.delete() }
-                                                onStatus(tr("Berkas unduhan dilewati karena isinya sudah ada di pustaka.", "Downloaded file skipped because the same content is already in the library."))
-                                            } else {
-                                                files.add(imported)
-                                                onStatus(tr("Berkas unduhan berhasil dimasukkan ke pemeriksaan: ${imported.file.name}", "Downloaded file added for inspection: ${imported.file.name}"))
+                                                ImportedFile(destination!!, importedKind(record.title), destination!!.length(), sha256(destination!!))
+                                            } catch (error: Exception) {
+                                                destination?.delete()
+                                                throw error
                                             }
                                         }
+                                        if (files.any { it.sha256 == imported.sha256 }) {
+                                            withContext(Dispatchers.IO) { imported.file.delete() }
+                                            onStatus(tr("Berkas unduhan dilewati karena isinya sudah ada di pustaka.", "Downloaded file skipped because the same content is already in the library."))
+                                        } else {
+                                            files.add(imported)
+                                            onStatus(tr("Berkas unduhan berhasil dimasukkan ke pustaka: ${imported.file.name}", "Downloaded file added to library: ${imported.file.name}"))
+                                        }
                                     }
-                                }) { Text(tr("Impor untuk diperiksa", "Import for inspection")) }
+                                }) { Text(tr("Impor untuk diperiksa", "Import into library")) }
                             }
                             TextButton(onClick = {
                                 manager.remove(record.id)
