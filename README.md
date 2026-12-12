@@ -60,6 +60,7 @@ Open Actions and select **Build and publish SafeGame Guard**. A successful run c
 
 - Added a per-game on-screen D-pad and A/B overlay option. It sends Arrow keys, Z, and X as ordinary web keyboard events while the user presses the on-screen controls.
 - Physical gamepad keyboard mapping remains a separate per-game option.
+- Legacy inactive control labels are migrated to supported touch or on-screen D-pad modes instead of appearing as controls that do nothing.
 - Game links opened from a two-link bundle now receive their own saved orientation, performance, genre, and control profile.
 - The file picker accepts general file types. Every imported file is stored privately and hashed; APK and ZIP files receive format-specific inspection, while other files receive metadata/hash-only handling and are never executed.
 - Completed downloads of any file type can also be copied into the private file library for the same safe metadata/hash handling.
