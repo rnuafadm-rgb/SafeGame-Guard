@@ -1008,7 +1008,7 @@ private fun SafeGameGuardApp(context: Context) {
                     Card {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(if (item.kind == "APK") Icons.Default.Android else Icons.Default.FolderZip, contentDescription = null)
+                                Icon(when (item.kind) { "APK" -> Icons.Default.Android; "ZIP" -> Icons.Default.FolderZip; else -> Icons.Default.InsertDriveFile }, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(item.file.name, style = MaterialTheme.typography.titleMedium)
