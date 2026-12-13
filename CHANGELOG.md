@@ -1,5 +1,21 @@
 # Changelog
 
+## 20.5.6 — 13 December 2026
+
+### Improved
+- Applied consistent subtle elevation to Material 3 cards throughout the main screens.
+- Increased vertical spacing between page sections to make grouped settings and content easier to scan.
+- Corrected outdated import-limit messaging and generalized the home-page description to cover all imported file types.
+- Clarified that clearing app storage deletes imported files and cache while preserving saved game links and the local account.
+
+### Verified behavior in source
+- Game session has a visible Exit button with a confirmation dialog.
+- Android Back navigates backward in the current game first; when no page remains, it asks before closing the game session.
+
+### Validation
+- CI validation for 20.5.6 is pending. The preceding 20.5.5 build passed unit tests, lint, debug APK creation, and APK signature verification.
+- Device testing on Android 13 is still required.
+
 ## 20.5.5 — 13 December 2026
 
 ### Added
