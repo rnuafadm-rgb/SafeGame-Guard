@@ -203,7 +203,7 @@ private fun SafeGameGuardApp(context: Context) {
                     val added = mutableListOf<ImportedFile>()
                     val issues = mutableListOf<String>()
                     if (availableSlots == 0) {
-                        issues += tr("Batas 30 berkas impor sudah tercapai.", "The 30-file import limit has been reached.")
+                        issues += tr("Tidak ada berkas yang dipilih untuk diimpor.", "No files were selected for import.")
                     } else {
                         uris.take(availableSlots).forEach { uri ->
                             var dest: File? = null
@@ -259,7 +259,7 @@ private fun SafeGameGuardApp(context: Context) {
                         append(result.second.take(4).joinToString(" "))
                         if (result.second.size > 4) append(tr(" Dan ${result.second.size - 4} berkas lainnya dilewati.", " And ${result.second.size - 4} more files were skipped."))
                     }
-                    if (isEmpty()) append(tr("Pilih ZIP/APK (batas per berkas ${formatBytes(importLimitBytes(context))} pada perangkat ini; maksimal 30 berkas tersimpan).", "Choose ZIP/APK files (per-file limit ${formatBytes(importLimitBytes(context))} on this device; up to 30 files stored)."))
+                    if (isEmpty()) append(tr("Pilih berkas untuk diimpor. Batas ukuran mengikuti ruang penyimpanan aplikasi yang tersedia.", "Choose files to import. The size limit follows available app storage."))
                 }
             } finally {
                 busy = false
@@ -470,7 +470,7 @@ private fun SafeGameGuardApp(context: Context) {
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    tr("Kelola tautan game web, periksa ZIP/APK, dan pantau kondisi HP.", "Manage web-game links, inspect ZIP/APK files, and monitor your device."),
+                                    tr("Kelola tautan game web, simpan berbagai jenis berkas dengan aman, dan pantau kondisi HP.", "Manage web-game links, safely store different file types, and monitor your device."),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -990,7 +990,7 @@ private fun SafeGameGuardApp(context: Context) {
                         AlertDialog(
                             onDismissRequest = { confirmClearStorage = false },
                             title = { Text(tr("Bersihkan penyimpanan aplikasi?", "Clear app storage?")) },
-                            text = { Text(tr("Cache dan semua berkas ZIP/APK yang diimpor ke SafeGame Guard akan dihapus. Tautan game tersimpan tidak dihapus.", "The cache and all ZIP/APK files imported into SafeGame Guard will be deleted. Saved game links will remain.")) },
+                            text = { Text(tr("Cache dan semua berkas impor SafeGame Guard akan dihapus. Tautan game tersimpan dan profil akun tidak dihapus.", "The cache and all files imported into SafeGame Guard will be deleted. Saved game links and the local account will remain.")) },
                             confirmButton = {
                                 TextButton(onClick = {
                                     confirmClearStorage = false
