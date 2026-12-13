@@ -454,11 +454,11 @@ private fun SafeGameGuardApp(context: Context) {
             LazyColumn(
                 modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (selectedTab == "Beranda") {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Row(
                             Modifier.fillMaxWidth().padding(18.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -486,7 +486,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                     item {
-                        Card {
+                        Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(tr("Ringkasan", "Overview"), style = MaterialTheme.typography.titleLarge)
                                 Text(tr("${gameLinks.size} game tersimpan • ${files.size} berkas disimpan • ${installedApps.size} aplikasi terdeteksi pada pemindaian terakhir", "${gameLinks.size} games saved • ${files.size} files stored • ${installedApps.size} apps found in the last scan"))
@@ -495,7 +495,7 @@ private fun SafeGameGuardApp(context: Context) {
                         }
                     }
                     item {
-                        Card {
+                        Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(tr("Akses cepat", "Quick access"), style = MaterialTheme.typography.titleLarge)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -528,7 +528,7 @@ private fun SafeGameGuardApp(context: Context) {
                 }
                 if (selectedTab == "Game") {
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(tr("Paket Game (2 tautan)", "Game bundles (2 links)"), style = MaterialTheme.typography.titleLarge)
                             Text(tr("Kelompokkan dua tautan yang saling melengkapi dalam satu paket. Contohnya halaman game dan dokumentasi/berkas pendukung.", "Group two related links in one bundle, such as a game page and its supporting files."))
@@ -594,7 +594,7 @@ private fun SafeGameGuardApp(context: Context) {
                 if (gameBundles.isNotEmpty()) {
                     item { Text(tr("Paket tersimpan", "Saved bundles"), style = MaterialTheme.typography.titleLarge) }
                     items(gameBundles, key = { "bundle:" + it.name }) { bundle ->
-                        Card {
+                        Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(bundle.name, style = MaterialTheme.typography.titleMedium)
                                 listOf(bundle.firstUrl, bundle.secondUrl).forEachIndexed { index, url ->
@@ -637,7 +637,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(tr("Pustaka Game Web", "Web game library"), style = MaterialTheme.typography.titleLarge)
                             Text(tr("Masukkan banyak tautan game. Setiap tautan memiliki tombol Mainkan sendiri.", "Add game links. Each saved link has its own Play button."))
@@ -684,7 +684,7 @@ private fun SafeGameGuardApp(context: Context) {
                     item { Text(tr("Belum ada link game tersimpan.", "No saved game links yet.")) }
                 }
                 items(gameLinks, key = { it }) { gameUrl ->
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -730,7 +730,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(tr("Pusat Game Terpasang & Pembaruan", "Installed apps & store"), style = MaterialTheme.typography.titleLarge)
                             Text(tr("Pindai aplikasi yang memiliki ikon peluncur. Pilih Periksa di Play Store untuk membuka halaman toko aplikasi. Versi terbaru hanya dapat dipastikan oleh toko atau sumber resmi game.", "Scan apps with launcher icons. Choose View in Store to open the app store page. Only the store or game publisher can confirm the latest version."))
@@ -799,7 +799,7 @@ private fun SafeGameGuardApp(context: Context) {
                 }
                 if (selectedTab == "Keamanan") {
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(tr("Pusat keamanan berkas", "File safety center"), style = MaterialTheme.typography.titleLarge)
                             Text(tr("Impor berbagai jenis berkas dan hitung SHA-256. ZIP/APK mendapat pemeriksaan struktur/metadata; jenis lain disimpan dan diidentifikasi tanpa dijalankan.", "Import many file types and calculate SHA-256. ZIP/APK receive structure/metadata checks; other types are stored and identified without execution."))
@@ -822,7 +822,7 @@ private fun SafeGameGuardApp(context: Context) {
                         }
                     }
                     item {
-                        Card {
+                        Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
@@ -881,7 +881,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -903,7 +903,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -936,7 +936,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -955,7 +955,7 @@ private fun SafeGameGuardApp(context: Context) {
                 item { DeviceStatus(context, englishLanguage) }
                 item { DeviceProfile(context, englishLanguage) }
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -976,7 +976,7 @@ private fun SafeGameGuardApp(context: Context) {
                     }
                 }
                 item {
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(tr("Tentang SafeGame Guard", "About SafeGame Guard"), style = MaterialTheme.typography.titleLarge)
                             Text(tr("Edisi Android • Pengelola game dan alat pemeriksaan dasar.", "Android edition • Game manager and basic inspection tools."))
@@ -1018,7 +1018,7 @@ private fun SafeGameGuardApp(context: Context) {
                 item { Text(tr("Berkas tersimpan", "Saved files"), style = MaterialTheme.typography.titleLarge) }
                 if (files.isEmpty()) item { Text(tr("Belum ada berkas. Gunakan tombol Tambah berkas.", "No files yet. Use the Add files button.")) }
                 items(files) { item ->
-                    Card {
+                    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(when (item.kind) { "APK" -> Icons.Default.Android; "ZIP" -> Icons.Default.FolderZip; else -> Icons.Default.InsertDriveFile }, contentDescription = null)
@@ -1183,7 +1183,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
     }
     LaunchedEffect(Unit) { refresh() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card {
+        Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -1229,7 +1229,7 @@ private fun DownloadCenter(context: Context, dataSaver: Boolean, englishLanguage
                 Text(tr("Halaman MediaFire atau situs unduhan biasanya bukan URL file langsung. Gunakan tombol unduh resmi di browser. Periksa berkas sebelum dibuka; fitur ini bukan antivirus.", "A MediaFire or download webpage is usually not a direct file URL. Use its official download button in a browser. Inspect files before opening; this is not antivirus."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Card {
+        Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Riwayat unduhan", "Download history"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -1355,7 +1355,7 @@ private fun DeviceProfile(context: Context, englishLanguage: Boolean) {
             tr("Batas ukuran impor mengikuti ruang kosong aplikasi, menyisakan 128 MB untuk sistem", "Import size follows free app storage, reserving 128 MB for the system")
         )
     }
-    Card {
+    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(tr("Profil & kompatibilitas perangkat", "Device profile & compatibility"), style = MaterialTheme.typography.titleLarge)
             profile.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -1400,7 +1400,7 @@ private fun DeviceStatus(context: Context, englishLanguage: Boolean) {
             " • " + tr("Suhu baterai: ", "Battery temperature: ") + (if (temp >= 0) String.format("%.1f°C", temp / 10f) else tr("tidak tersedia", "unavailable"))
         Triple(storageLine, ramLine, batteryLine)
     }
-    Card {
+    Card(elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Status perangkat", "Device status"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
