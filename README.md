@@ -1,6 +1,14 @@
 # SafeGame Guard
 
-SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.5 (Android 13 compatibility target)**.
+SafeGame Guard is a lightweight Android companion for organizing web-game links, reviewing downloaded game files, and monitoring basic device status. Current development version: **20.5.6 (Android 13 compatibility target)**.
+
+## 20.5.6 visual consistency and import wording
+
+- Standardized subtle Material 3 card elevation across the main screens and increased vertical separation between content groups for clearer visual hierarchy.
+- Updated the home description to reflect general file storage, corrected obsolete 30-file import messages, and clarified that storage cleanup removes all imported files while preserving saved game links and the local profile.
+- The game session retains a visible exit action and asks for confirmation before closing; Android Back navigates within the game first and asks before leaving the session.
+
+
 
 ## Official download portal
 
